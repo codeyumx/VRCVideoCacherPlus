@@ -28,51 +28,37 @@ bottom as tags only. The fork's own releases start at `2026.6.17`.
 
 ## Unreleased
 
-- **Sidebar order.** Active Connections now sits below Downloads, and Settings sits just above Logs.
-- **Active Connections says it is VRChat-only.** When nothing is listed, the tab now explains it
-  only covers VRChat. Its text (filter, Refresh, Sever All, the empty message) is now translated.
-- **ChilloutVR's basics are tested in game:** caching, playing cached videos, and Now Playing.
+## [2026.12.16] — 2026-12-17
 
-## [2026.12.16-rc4] — 2026-12-17
+Release on top of `2026.11.3`. Replaces the `2026.12.16-rc1` to `-rc4` pre-releases.
 
-Pre-release on top of `2026.12.16-rc3`.
-
+- **ChilloutVR support, tested in game.** **Settings → Game Patching → Patch ChilloutVR** (off by
+  default) routes ChilloutVR's video players through the app: cached videos play from disk and
+  YouTube requests get your cookies. The app patches ChilloutVR's yt-dlp at
+  `steamapps/common/ChilloutVR/ChilloutVR_Data/youtube-dl.exe` in the Steam library (also under
+  Proton); **Browse...** points elsewhere. Caching, playing cached videos and Now Playing have
+  been tested in game.
+  - When ChilloutVR asks for yt-dlp's JSON, the stub passes ChilloutVR's own yt-dlp arguments to
+    the app, which runs them through its yt-dlp (with its cookies and Deno), or on the cached
+    file's URL when the video is cached. A cached video's JSON carries the title, uploader and
+    duration the app recorded and the file's own resolution and duration (read with ffprobe).
+  - When ChilloutVR downloads into its own `yt-dlp-cache`, a cached video is copied there, and
+    any other video is downloaded with ChilloutVR's own options through the app's yt-dlp
+    (cookies, Deno, FFmpeg) and then cached from that download instead of a second one.
+  - Only ChilloutVR's known yt-dlp options are passed on; others (such as `--exec`) are dropped
+    and logged.
+  - ChilloutVR's yt-dlp stays patched when the game downloads an update of it while the app runs.
+    Restoring without a backup removes the stub, so the game downloads its own yt-dlp again. The
+    stub that pre-releases left at `ChilloutVR_Data/yt-dlp.exe` is removed on start; only a file
+    that is the app's own stub is ever deleted.
+  - The stub waits up to 30 minutes for the app, so a long download no longer times out.
 - **ChilloutVR plays show under Now Playing.** With Patch ChilloutVR on, the app follows
   ChilloutVR's `Player.log` the way it follows VRChat's log: the video's title, progress, and
   whether it is loading, playing or failed. Leaving the world clears them.
-
-## [2026.12.16-rc3] — 2026-12-17
-
-Pre-release on top of `2026.12.16-rc2`.
-
-- **Fixed: Patch ChilloutVR did nothing.** ChilloutVR runs `ChilloutVR_Data/youtube-dl.exe`, not
-  `yt-dlp.exe`, so the stub was never called. The default location is now `youtube-dl.exe`. The
-  stub older builds left at `ChilloutVR_Data/yt-dlp.exe` is removed on start; only a file that
-  is the app's own stub is ever deleted.
-- **ChilloutVR downloads go through the app.** Besides resolving with JSON, ChilloutVR downloads
-  videos into its own `yt-dlp-cache` and plays the file. A cached video is now copied there, and
-  any other video is downloaded with ChilloutVR's own options through the app's yt-dlp (cookies,
-  Deno, FFmpeg) and then cached from that download instead of a second one.
-- **ChilloutVR's yt-dlp stays patched** when the game downloads an update of it while the app runs.
-- **Restoring without a backup** removes the stub, so the game downloads its own yt-dlp again.
-- **Only ChilloutVR's known yt-dlp options are passed on**; others (such as `--exec`) are dropped
-  and logged.
-- **The stub waits up to 30 minutes** for the app, so a long download no longer times out.
+- **Active Connections says it is VRChat-only.** When nothing is listed, the tab now explains it
+  only covers VRChat. Its text (filter, Refresh, Sever All, the empty message) is now translated.
+- **Sidebar order.** Active Connections now sits below Downloads, and Settings just above Logs.
 - The startup log names VRCVideoCacherPlus.
-
-## [2026.12.16] — 2026-12-16
-
-Release on top of `2026.11.3`.
-
-- **ChilloutVR support.** **Settings → Game Patching → Patch ChilloutVR** (off by default) routes
-  ChilloutVR's video players through the app: cached videos play from disk and YouTube requests
-  get your cookies. ChilloutVR reads yt-dlp's JSON rather than a bare URL, so the stub passes
-  ChilloutVR's own yt-dlp arguments to the app, which runs them through its yt-dlp (with its
-  cookies and Deno), or on the cached file's URL when the video is cached. A cached video's JSON
-  carries the title, uploader and duration the app recorded and the file's own resolution and
-  duration (read with the ffprobe that ships with FFmpeg). yt-dlp is found at
-  `steamapps/common/ChilloutVR/ChilloutVR_Data/yt-dlp.exe` in the Steam library (also under
-  Proton); **Browse...** points elsewhere. Not yet tested in game.
 - **Use your own yt-dlp, Deno or FFmpeg.** **Settings → Download Settings → Utils → Use Custom
   Utils** shows a row per tool with **Browse...** and **Use Latest**: for example an older yt-dlp
   when the newest nightly has a bug. A picked file is checked first: it has to run, yt-dlp has
