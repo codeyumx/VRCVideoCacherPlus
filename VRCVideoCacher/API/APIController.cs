@@ -3,6 +3,7 @@ using EmbedIO;
 using EmbedIO.Routing;
 using EmbedIO.WebApi;
 using VRCVideoCacher.Database;
+using VRCVideoCacher.Database.Models;
 using VRCVideoCacher.Models;
 using VRCVideoCacher.Services;
 using VRCVideoCacher.YTDL;
@@ -136,6 +137,8 @@ public class ApiController : WebApiController
 
         var browser = RequestBrowser;
         Program.WriteCookieFile(cookies, CookieOrigin.Extension(browser));
+        if (!string.IsNullOrEmpty(origin))
+            TrustFirstFirefoxExtension(origin);
         // Only the new extension participates in the refresh-flag lifecycle; the old
         // extension's POST is handled identically to before (it never touches this flag).
         if (IsNewExtension)
@@ -154,23 +157,53 @@ public class ApiController : WebApiController
             Log.Warning("Config is NOT set to use cookies from browser extension.");
     }
 
-    // Origins that legitimately talk to the cookie endpoints: a YouTube page (where the
-    // extension's content script runs) or an extension context. Note that an extension
-    // holding host_permissions for localhost bypasses CORS entirely, so the extension
-    // schemes here are belt-and-braces for the ones that don't.
+    // Origins that legitimately talk to the cookie endpoints: a YouTube page or one of our
+    // extensions. Any other installed extension must not be able to replace the cookie file.
     private static readonly string[] AllowedCookieOrigins =
     [
         "https://www.youtube.com",
         "https://youtube.com",
         "https://m.youtube.com",
         "https://music.youtube.com",
-        "https://studio.youtube.com"
+        "https://studio.youtube.com",
+        // Upstream extension (Chrome Web Store).
+        "chrome-extension://kfgelknbegappcajiflgfbjbdpbpokge",
+        // Plus extension: the id of the "key" in BrowserExtension/chrome/manifest.json.
+        "chrome-extension://jeoihiakhglcdnoodjonofgnhihbnmin"
     ];
 
+    private const string FirefoxExtensionScheme = "moz-extension://";
+    private static readonly Lock FirefoxTrustLock = new();
+
+    // Firefox gives every install a random moz-extension UUID, so it cannot be pinned in
+    // advance: the first one to deliver valid cookies is trusted, and others are refused
+    // until the user clears TrustedFirefoxExtensionOrigin in the config.
     private static bool IsAllowedCookieOrigin(string origin) =>
-        AllowedCookieOrigins.Contains(origin, StringComparer.OrdinalIgnoreCase) ||
-        origin.StartsWith("chrome-extension://", StringComparison.OrdinalIgnoreCase) ||
-        origin.StartsWith("moz-extension://", StringComparison.OrdinalIgnoreCase);
+        IsAllowedCookieOrigin(origin, ConfigManager.Config.TrustedFirefoxExtensionOrigin);
+
+    internal static bool IsAllowedCookieOrigin(string origin, string trustedFirefoxOrigin)
+    {
+        if (AllowedCookieOrigins.Contains(origin, StringComparer.OrdinalIgnoreCase))
+            return true;
+        if (!origin.StartsWith(FirefoxExtensionScheme, StringComparison.OrdinalIgnoreCase))
+            return false;
+        return string.IsNullOrEmpty(trustedFirefoxOrigin) ||
+               string.Equals(trustedFirefoxOrigin, origin, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static void TrustFirstFirefoxExtension(string origin)
+    {
+        if (!origin.StartsWith(FirefoxExtensionScheme, StringComparison.OrdinalIgnoreCase))
+            return;
+        lock (FirefoxTrustLock)
+        {
+            if (!string.IsNullOrEmpty(ConfigManager.Config.TrustedFirefoxExtensionOrigin))
+                return;
+            ConfigManager.Config.TrustedFirefoxExtensionOrigin = origin;
+            ConfigManager.TrySaveConfig();
+        }
+        Log.Information("Trusting Firefox extension {Origin} for cookie uploads; other Firefox extensions are now refused.", origin);
+    }
 
     private void ApplyCorsHeaders()
     {
@@ -253,6 +286,8 @@ public class ApiController : WebApiController
         var requestUrl = Request.QueryString["url"]?.Trim();
         var avPro = string.Compare(Request.QueryString["avpro"], "true", StringComparison.OrdinalIgnoreCase) == 0;
         var source = Request.QueryString["source"];
+        var isChilloutVr = source == "chilloutvr";
+        IReadOnlyList<string> chilloutVrArgs = Request.QueryString["args"]?.Split('\n') ?? [];
 
         if (string.IsNullOrEmpty(requestUrl))
         {
@@ -281,12 +316,22 @@ public class ApiController : WebApiController
 
                 case RuleAction.Direct:
                     ActiveStreamTracker.AssociateUrlInfo(evalResult.FinalUrl, requestUrl, requestUrl, null, null);
+                    if (isChilloutVr)
+                    {
+                        await SendChilloutVrJsonAsync(chilloutVrArgs, requestUrl, evalResult.FinalUrl);
+                        return;
+                    }
                     Log.Information("URL set to Direct (bypass caching) by rule '{RuleName}': {URL}", evalResult.MatchedRule.Name, evalResult.FinalUrl);
                     await HttpContext.SendStringAsync(string.Empty, "text/plain", Encoding.UTF8);
                     return;
 
                 case RuleAction.Redirect:
                     ActiveStreamTracker.AssociateUrlInfo(evalResult.RedirectUrl, requestUrl, requestUrl, null, null);
+                    if (isChilloutVr)
+                    {
+                        await SendChilloutVrJsonAsync(chilloutVrArgs, requestUrl, evalResult.RedirectUrl);
+                        return;
+                    }
                     Log.Information("URL redirected by rule '{RuleName}' to: {RedirectUrl}", evalResult.MatchedRule.Name, evalResult.RedirectUrl);
                     await HttpContext.SendStringAsync(evalResult.RedirectUrl, "text/plain", Encoding.UTF8);
                     return;
@@ -305,6 +350,9 @@ public class ApiController : WebApiController
         if (videoInfo == null)
         {
             Log.Information("Failed to get Video Info for URL: {URL}", requestUrl);
+            // An empty reply lets VRChat play the URL itself; ChilloutVR needs the JSON.
+            if (isChilloutVr)
+                await SendChilloutVrJsonAsync(chilloutVrArgs, requestUrl, requestUrl);
             return;
         }
         DatabaseManager.AddPlayHistory(videoInfo);
@@ -314,6 +362,12 @@ public class ApiController : WebApiController
         {
             Log.Information("Request sent from resonite sending json.");
             await HttpContext.SendStringAsync(await VideoId.GetURLResonite(videoInfo.VideoUrl), "text/plain", Encoding.UTF8);
+            return;
+        }
+
+        if (isChilloutVr)
+        {
+            await RespondToChilloutVrAsync(videoInfo, evalResult, chilloutVrArgs, requestUrl, dbCache);
             return;
         }
 
@@ -423,6 +477,77 @@ public class ApiController : WebApiController
         Log.Information("Responding with URL: {URL}", response);
         await HttpContext.SendStringAsync(response, "text/plain", Encoding.UTF8);
 
+        TrackAndQueueDownload(videoInfo, evalResult, avPro, cachedDuration);
+    }
+
+    /// <summary>
+    /// ChilloutVR reads yt-dlp's JSON rather than a bare URL. A cached video is described by
+    /// running ChilloutVR's yt-dlp arguments on the cache file's URL, which yields the JSON
+    /// yt-dlp gives for any direct video link; anything else gets ChilloutVR's own request,
+    /// and is then queued for caching like a VRChat play.
+    /// </summary>
+    private async Task RespondToChilloutVrAsync(VideoInfo videoInfo, RuleEvaluationResult evalResult,
+        IReadOnlyList<string> gameArgs, string gameUrl, VideoInfoCache? dbCache)
+    {
+        // ChilloutVR plays through AVPro, like VRChat's AVPro players: either cache format will do.
+        var (isCached, filePath, fileName) = GetCachedFile(videoInfo.VideoId, avPro: true);
+        if (isCached)
+        {
+            try { File.SetLastWriteTimeUtc(filePath, DateTime.UtcNow); }
+            catch (Exception ex) { Log.Debug("Could not stamp {File}: {Err}", fileName, ex.Message); }
+            DatabaseManager.UpdateVideoWatchStats(videoInfo.VideoId);
+            var cachedUrl = $"{ConfigManager.Config.YtdlpWebServerUrl}/{fileName}";
+            ActiveStreamTracker.AssociateUrlInfo(cachedUrl, videoInfo.VideoUrl, dbCache?.Title ?? videoInfo.VideoUrl, videoInfo.VideoId, dbCache?.Duration);
+            Log.Information("Responding to ChilloutVR with Cached URL: {URL}", cachedUrl);
+            if (await SendChilloutVrJsonAsync(gameArgs, gameUrl, cachedUrl, reportFailure: false))
+                return;
+            Log.Warning("yt-dlp could not describe the cached file; resolving {URL} instead.", videoInfo.VideoUrl);
+        }
+
+        var cachedDuration = dbCache?.Duration;
+        ActiveStreamTracker.AssociateUrlInfo(videoInfo.VideoUrl, videoInfo.VideoUrl, dbCache?.Title ?? videoInfo.VideoUrl, videoInfo.VideoId, cachedDuration);
+        if (!await SendChilloutVrJsonAsync(gameArgs, gameUrl, videoInfo.VideoUrl) || isCached)
+            return;
+
+        // Same cache gates as a VRChat play: no ID to cache under, cache-only mode, and HLS,
+        // whose cacheability needs the manifest probe the VRChat path runs.
+        if (string.IsNullOrEmpty(videoInfo.VideoId) || ConfigManager.Config.CacheOnly || videoInfo.UrlType == UrlType.Hls)
+            return;
+        TrackAndQueueDownload(videoInfo, evalResult, avPro: false, cachedDuration);
+    }
+
+    /// <summary>
+    /// Sends ChilloutVR the JSON yt-dlp produces for <paramref name="url"/> with ChilloutVR's
+    /// arguments. A failure is sent back as an error, which the stub reports to ChilloutVR,
+    /// unless <paramref name="reportFailure"/> is false so the caller can try another URL.
+    /// </summary>
+    private async Task<bool> SendChilloutVrJsonAsync(IReadOnlyList<string> gameArgs, string gameUrl, string url,
+        bool reportFailure = true)
+    {
+        var (output, error, exitCode) = await VideoId.RunForChilloutVrAsync(gameArgs, gameUrl, url);
+        if (exitCode == 0 && !string.IsNullOrEmpty(output))
+        {
+            await HttpContext.SendStringAsync(output, "application/json", Encoding.UTF8);
+            return true;
+        }
+
+        Log.Warning("yt-dlp failed for ChilloutVR on {URL}: {Error}", url, error.Trim());
+        if (reportFailure)
+        {
+            HttpContext.Response.StatusCode = 500;
+            await HttpContext.SendStringAsync(error, "text/plain", Encoding.UTF8);
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// After a play has been answered: records the activity that defers background
+    /// downloads, fetches YouTube metadata, and queues the video for caching when its rule
+    /// allows and it is not already cached.
+    /// </summary>
+    private static void TrackAndQueueDownload(VideoInfo videoInfo, RuleEvaluationResult evalResult, bool avPro,
+        double? cachedDuration)
+    {
         // Don't attempt to cache if its a livestream
         if (videoInfo.VideoId == YouTubeIntegration.LiveVideoId)
             return;
@@ -457,7 +582,7 @@ public class ApiController : WebApiController
         }
 
         // check if file is cached again to handle race condition
-        (isCached, _, _) = GetCachedFile(videoInfo.VideoId, avPro);
+        var (isCached, _, _) = GetCachedFile(videoInfo.VideoId, avPro);
         if (!isCached && evalResult.MatchedRule?.Cache == true)
         {
             VideoDownloader.QueueDownload(videoInfo);

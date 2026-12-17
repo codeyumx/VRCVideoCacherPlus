@@ -34,6 +34,7 @@ O VRCVideoCacherPlus é baseado no VRCVideoCacher e adiciona muitas melhorias, c
 - Fila de downloads e downloads manuais
 - Cache de listas de reprodução HLS / vídeos em streaming
 - Outras melhorias
+- Suporte ao ChilloutVR
 - Builds
 
 <details>
@@ -69,6 +70,10 @@ Listas de reprodução HLS de streaming finalizadas (`.m3u8` e variantes mpegts,
 - Botão "Download Now" nos itens enfileirados — inicia imediatamente o download de um item específico, pulando o atraso de espera ociosa
 - Títulos dos vídeos exibidos na fila de downloads
 
+#### Suporte ao ChilloutVR
+
+Ative **Patch para ChilloutVR** em **Preferências → Patch do Jogo** e os players de vídeo do ChilloutVR também passam pelo aplicativo: vídeos em cache são reproduzidos do disco, e o YouTube recebe seus cookies. O aplicativo procura o yt-dlp do ChilloutVR em `steamapps\common\ChilloutVR\ChilloutVR_Data` na sua biblioteca Steam; se o seu estiver em outro lugar, escolha-o com **Procurar...**. O suporte ao ChilloutVR é novo e ainda não foi totalmente testado no jogo, então relate problemas em uma issue no GitHub.
+
 #### Builds
 ##### Windows
 Totalmente testado por usuários no Windows.
@@ -90,7 +95,7 @@ Você pode deixar comentários e feedback geral aqui: [Feedback](https://tally.s
 
 ### Como funciona?
 
-Ele substitui o yt-dlp.exe do VRChat pelo nosso próprio stub yt-dlp; isso é substituído na inicialização do aplicativo e restaurado ao sair.
+Ele substitui o yt-dlp.exe do VRChat pelo nosso próprio stub yt-dlp; isso é substituído na inicialização do aplicativo e restaurado ao sair. Com **Patch para ChilloutVR** ativado, ele faz o mesmo com o yt-dlp.exe do ChilloutVR em `ChilloutVR_Data`.
 
 Instalação automática de codecs ausentes: [VP9](https://apps.microsoft.com/detail/9n4d0msmp0pt) | [AV1](https://apps.microsoft.com/detail/9mvzqvxjbq9v) | [AC-3](https://apps.microsoft.com/detail/9nvjqjbdkn97)
 
@@ -120,7 +125,9 @@ O YouTube verifica a hora do sistema. Correção: Sincronize a hora do sistema. 
 - Se você usa o VRCX, exclua o atalho de inicialização "VRCVideoCacher" de `%AppData%\VRCX\startup`
 - Exclua a configuração e o cache de `%AppData%\VRCVideoCacher`
 - Exclua o "yt-dlp.exe" de `%AppData%\..\LocalLow\VRChat\VRChat\Tools`. Reinicie o VRChat.
+- Se você ativou **Patch para ChilloutVR**: exclua o "yt-dlp.exe" de `ChilloutVR_Data` na pasta de instalação do ChilloutVR (Steam → ChilloutVR → Gerenciar → Explorar arquivos locais). Reinicie o ChilloutVR; ele baixa o yt-dlp de novo quando você faz login.
 
 **Linux:**
 - Exclua a configuração e o cache de `~/.config/VRCVideoCacher`
 - O VRChat roda sob o Proton, então exclua o "yt-dlp.exe" do prefixo compat do Steam: `~/.steam/steam/steamapps/compatdata/438100/pfx/drive_c/users/steamuser/AppData/LocalLow/VRChat/VRChat/Tools`. Reinicie o VRChat.
+- Se você ativou **Patch para ChilloutVR**: exclua o "yt-dlp.exe" de `steamapps/common/ChilloutVR/ChilloutVR_Data` na sua biblioteca Steam (ex.: `~/.steam/steam/steamapps/common/ChilloutVR/ChilloutVR_Data`). Reinicie o ChilloutVR; ele baixa o yt-dlp de novo quando você faz login.

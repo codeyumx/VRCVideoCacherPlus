@@ -39,6 +39,18 @@ public class PyPyDanceTests
         Assert.Null(PyPyDanceIntegration.DeriveVideoId(new Uri(url)));
     }
 
+    // The id is written into a cache path and yt-dlp's -o template; a hostile redirect
+    // target must not be able to smuggle template fields, NTFS streams or separators in.
+    [Theory]
+    [InlineData("http://evil.example/%25(title)s.mp4")]
+    [InlineData("http://evil.example/a:b.mp4")]
+    [InlineData("http://evil.example/..%5C..%5Cx.mp4")]
+    [InlineData("http://evil.example/a%20b.mp4")]
+    public void DeriveVideoId_RejectsUnsafeFileNames(string url)
+    {
+        Assert.Null(PyPyDanceIntegration.DeriveVideoId(new Uri(url)));
+    }
+
     [Theory]
     [InlineData("https://api.pypy.dance/video?id=1", true)]
     [InlineData("http://api.pypy.dance/video?id=1", true)]

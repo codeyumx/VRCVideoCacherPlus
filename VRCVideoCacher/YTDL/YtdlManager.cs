@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Serilog;
@@ -24,18 +25,38 @@ public class YtdlManager
     // Which browser (or a manual paste) produced the jar at CookiesPath; see Program.WriteCookieFile.
     public static readonly string CookieSourcePath;
 
-    public static readonly string YtdlPath =
+    // The copies the updater owns. Updates only ever write these, never a custom pick.
+    private static readonly string ManagedYtdlPath =
         Path.Join(Program.UtilsPath, OperatingSystem.IsWindows() ? "yt-dlp.exe" : "yt-dlp");
-    public static readonly string DenoPath =
+    private static readonly string ManagedDenoPath =
         Path.Join(Program.UtilsPath, OperatingSystem.IsWindows() ? "deno.exe" : "deno");
-    public static readonly string FfmpegPath =
+    private static readonly string ManagedFfmpegPath =
         Path.Join(Program.UtilsPath, OperatingSystem.IsWindows() ? "ffmpeg.exe" : "ffmpeg");
+
+    // What every invocation runs: the user's pick from Settings when set, else the managed copy.
+    public static string YtdlPath => CustomOr(ConfigManager.Config.YtdlpCustomPath, ManagedYtdlPath);
+    public static string DenoPath => CustomOr(ConfigManager.Config.DenoCustomPath, ManagedDenoPath);
+    public static string FfmpegPath => CustomOr(ConfigManager.Config.FfmpegCustomPath, ManagedFfmpegPath);
+
+    // The custom path in effect, or empty when custom utils are off or none was picked.
+    public static string ActiveCustom(string custom) =>
+        ConfigManager.Config.UseCustomUtils ? custom : string.Empty;
+
+    private static string CustomOr(string custom, string managed) =>
+        ActiveCustom(custom) is { Length: > 0 } active ? active : managed;
+
+    // Oldest yt-dlp that accepts every option GenerateYtdlArgs passes (--js-runtimes).
+    public const string MinimumYtdlpVersion = "2025.11.12";
+    // yt-dlp's JS challenge solver needs Deno 2.
+    public const int MinimumDenoMajorVersion = 2;
     private const string YtdlpApiUrl = "https://api.github.com/repos/yt-dlp/yt-dlp-nightly-builds/releases/latest";
     private const string FfmpegNightlyApiUrl = "https://api.github.com/repos/yt-dlp/FFmpeg-Builds/releases/latest";
     private const string FfmpegApiUrl = "https://api.github.com/repos/GyanD/codexffmpeg/releases/latest";
     private const string DenoApiUrl = "https://api.github.com/repos/denoland/deno/releases/latest";
     private const string DenoFallBackVersionURL = "https://dl.deno.land/release-latest.txt";
-    private const string DenoFallBackDownloadURL = "https://dl.deno.land/release/";
+    // Release downloads, not the API: these are not rate-limited, and they carry the same
+    // .sha256sum the primary path's digest vouches for.
+    private const string DenoFallBackDownloadURL = "https://github.com/denoland/deno/releases/download/";
 
     // Guards the "Deno missing" error so it is reported on transition, not per invocation.
     private static int _denoMissingReported;
@@ -52,16 +73,65 @@ public class YtdlManager
         // try to locate in PATH
         if (LaunchArgs.UseGlobalPath)
         {
-            YtdlPath = FileTools.LocateFile(OperatingSystem.IsWindows() ? "yt-dlp.exe" : "yt-dlp") ??
+            ManagedYtdlPath = FileTools.LocateFile(OperatingSystem.IsWindows() ? "yt-dlp.exe" : "yt-dlp") ??
                        throw new FileNotFoundException("Unable to find yt-dlp");
-            DenoPath = FileTools.LocateFile(OperatingSystem.IsWindows() ? "deno.exe" : "deno") ??
+            ManagedDenoPath = FileTools.LocateFile(OperatingSystem.IsWindows() ? "deno.exe" : "deno") ??
                        throw new FileNotFoundException("Unable to find Deno runtime");
-            FfmpegPath = FileTools.LocateFile(OperatingSystem.IsWindows() ? "ffmpeg.exe" : "ffmpeg") ??
+            ManagedFfmpegPath = FileTools.LocateFile(OperatingSystem.IsWindows() ? "ffmpeg.exe" : "ffmpeg") ??
                          string.Empty;
         }
 
         Log.Debug("Using ytdl path: {YtdlPath}", YtdlPath);
+        foreach (var (tool, custom) in new[]
+                 {
+                     ("yt-dlp", ConfigManager.Config.YtdlpCustomPath),
+                     ("Deno", ConfigManager.Config.DenoCustomPath),
+                     ("FFmpeg", ConfigManager.Config.FfmpegCustomPath),
+                 })
+        {
+            if (!string.IsNullOrEmpty(ActiveCustom(custom)) && !File.Exists(custom))
+                Log.Error("Custom {Tool} not found at {Path}; pick another or use the latest in Settings.", tool, custom);
+        }
     }
+
+    /// <summary>
+    /// The first line a tool prints for its version flag, or null when it does not run.
+    /// </summary>
+    public static async Task<string?> GetVersionLine(string path, string versionArg)
+    {
+        try
+        {
+            var (output, _, exitCode) = await ProcessRunner.RunAsync(new ProcessStartInfo
+            {
+                FileName = path,
+                Arguments = versionArg
+            });
+            var line = output.Split('\n')[0].Trim();
+            return exitCode == 0 && line.Length > 0 ? line : null;
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Failed to run {Path}.", path);
+            return null;
+        }
+    }
+
+    // "deno 2.8.0 (stable, release, x86_64-unknown-linux-gnu)"
+    public static bool IsSupportedDenoVersion(string versionLine)
+    {
+        var match = System.Text.RegularExpressions.Regex.Match(versionLine, @"^deno (\d+)\.");
+        return match.Success && int.Parse(match.Groups[1].Value) >= MinimumDenoMajorVersion;
+    }
+
+    // "ffmpeg version 7.1.1-full_build-www.gyan.dev Copyright ..."
+    public static bool IsFfmpegVersion(string versionLine) =>
+        versionLine.StartsWith("ffmpeg version ", StringComparison.Ordinal);
+
+    // yt-dlp versions are zero-padded dates (nightlies add a time part), so ordinal order is
+    // release order. Anything not shaped like one is not yt-dlp.
+    public static bool IsSupportedYtdlpVersion(string version) =>
+        System.Text.RegularExpressions.Regex.IsMatch(version, @"^\d{4}\.\d{2}\.\d{2}") &&
+        string.CompareOrdinal(version, MinimumYtdlpVersion) >= 0;
 
     /// <summary>
     /// Downloads an archive to a temporary file and verifies its GitHub digest before the
@@ -356,11 +426,11 @@ public class YtdlManager
             }
 
             var currentYtdlVersion = Versions.CurrentVersion.Ytdlp;
-            if (!File.Exists(YtdlPath))
+            if (!File.Exists(ManagedYtdlPath))
             {
                 currentYtdlVersion = "Not Installed";
             }
-            else if (!await CheckIfProcessStarts(YtdlPath))
+            else if (!await CheckIfProcessStarts(ManagedYtdlPath))
             {
                 currentYtdlVersion = "Not Working";
             }
@@ -398,7 +468,7 @@ public class YtdlManager
         {
             var result = await ProcessRunner.RunAsync(new ProcessStartInfo
             {
-                FileName = YtdlPath,
+                FileName = ManagedYtdlPath,
                 Arguments = "--version"
             });
             return result.Output;
@@ -416,7 +486,7 @@ public class YtdlManager
         {
             var result = await ProcessRunner.RunAsync(new ProcessStartInfo
             {
-                FileName = FfmpegPath,
+                FileName = ManagedFfmpegPath,
                 Arguments = "-version"
             });
             // Output: "ffmpeg version 7.1.1-full_build-www.gyan.dev ..."
@@ -438,7 +508,7 @@ public class YtdlManager
         {
             var result = await ProcessRunner.RunAsync(new ProcessStartInfo
             {
-                FileName = DenoPath,
+                FileName = ManagedDenoPath,
                 Arguments = "--version"
             });
             // Output: "deno 2.8.0\n..."
@@ -487,11 +557,11 @@ public class YtdlManager
         }
 
         var currentDenoVersion = Versions.CurrentVersion.Deno;
-        if (!File.Exists(DenoPath))
+        if (!File.Exists(ManagedDenoPath))
         {
             currentDenoVersion = "Not Installed";
         }
-        else if (!await CheckIfProcessStarts(DenoPath))
+        else if (!await CheckIfProcessStarts(ManagedDenoPath))
         {
             currentDenoVersion = "Not Working";
         }
@@ -607,9 +677,20 @@ public class YtdlManager
         var latestVersion = (await response.Content.ReadAsStringAsync()).Trim();
         var url = $"{DenoFallBackDownloadURL}{latestVersion}/{assetName}";
 
-        // dl.deno.land publishes no digest, so this path is TLS-only. DownloadArchiveAsync
-        // logs that fact rather than letting it pass unnoticed.
-        var archivePath = await DownloadArchiveAsync(url, digest: null, "Deno (fallback)");
+        // No checksum, no install.
+        using var sumResponse = await HttpClient.GetAsync($"{url}.sha256sum");
+        // Linux/macOS files are sha256sum output; Windows ones are a Get-FileHash listing.
+        var digest = sumResponse.IsSuccessStatusCode
+            ? Regex.Match(await sumResponse.Content.ReadAsStringAsync(), @"\b[0-9A-Fa-f]{64}\b").Value
+            : null;
+        if (string.IsNullOrEmpty(digest))
+        {
+            Log.Error("No usable Deno checksum for {Version} ({Status}); refusing the fallback download.",
+                latestVersion, sumResponse.StatusCode);
+            return;
+        }
+
+        var archivePath = await DownloadArchiveAsync(url, digest, "Deno (fallback)");
         if (archivePath == null)
         {
             Log.Error("Failed to download Deno from fallback URL.");
@@ -686,11 +767,11 @@ public class YtdlManager
         }
 
         var currentffmpegVersion = Versions.CurrentVersion.Ffmpeg;
-        if (!File.Exists(FfmpegPath))
+        if (!File.Exists(ManagedFfmpegPath))
         {
             currentffmpegVersion = "Not Installed";
         }
-        else if (!await CheckIfProcessStarts(FfmpegPath, "-version"))
+        else if (!await CheckIfProcessStarts(ManagedFfmpegPath, "-version"))
         {
             currentffmpegVersion = "Not Working";
         }
@@ -801,7 +882,7 @@ public class YtdlManager
 
     private static async Task DownloadYtdl(GitHubRelease json)
     {
-        if (File.Exists(YtdlPath) && File.GetAttributes(YtdlPath).HasFlag(FileAttributes.ReadOnly))
+        if (File.Exists(ManagedYtdlPath) && File.GetAttributes(ManagedYtdlPath).HasFlag(FileAttributes.ReadOnly))
         {
             Log.Warning("Skipping yt-dlp download because location is unwritable.");
             return;

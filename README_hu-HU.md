@@ -34,6 +34,7 @@ A VRCVideoCacherPlus a VRCVideoCacher-en alapul, és számos fejlesztést tartal
 - Letöltési sor és kézi letöltések
 - HLS / streaming-videó lejátszási listák gyorsítótárazása
 - Egyéb fejlesztések
+- ChilloutVR-támogatás
 - Buildek
 
 <details>
@@ -69,6 +70,10 @@ A befejezett HLS streaming lejátszási listák (`.m3u8` és mpegts változatok,
 - „Download Now” gomb a sorba állított elemeken — azonnal elindítja egy adott elem letöltését, kihagyva a tétlenségi várakozást
 - Videócímek megjelenítése a letöltési sorban
 
+#### ChilloutVR-támogatás
+
+Kapcsold be a **ChilloutVR Javítás** opciót a **Beállítások → Játék Javítások** alatt, és a ChilloutVR videólejátszói is az alkalmazáson keresztül mennek: a gyorsítótárazott videók lemezről játszódnak le, a YouTube pedig megkapja a sütijeidet. Az alkalmazás a Steam-könyvtárad `steamapps\common\ChilloutVR\ChilloutVR_Data` mappájában keresi a ChilloutVR yt-dlp-jét; ha máshol van, válaszd ki a **Tallózás...** gombbal. A ChilloutVR-támogatás új, és játékban még nincs teljesen kipróbálva, ezért a hibákat kérjük, jelezd egy GitHub issue-ban.
+
 #### Buildek
 ##### Windows
 Teljesen tesztelve felhasználók által Windowson.
@@ -90,7 +95,7 @@ Kódra vonatkozó visszajelzéshez, funkcióötletekhez és hibákhoz nyiss GitH
 
 ### Hogyan működik?
 
-Lecseréli a VRChat yt-dlp.exe fájlját a saját stub yt-dlp-nkre; ez az alkalmazás indításakor cserélődik le, és kilépéskor áll vissza.
+Lecseréli a VRChat yt-dlp.exe fájlját a saját stub yt-dlp-nkre; ez az alkalmazás indításakor cserélődik le, és kilépéskor áll vissza. Ha a **ChilloutVR Javítás** be van kapcsolva, ugyanezt teszi a ChilloutVR `ChilloutVR_Data` mappájában lévő yt-dlp.exe fájljával is.
 
 Hiányzó kodekek automatikus telepítése: [VP9](https://apps.microsoft.com/detail/9n4d0msmp0pt) | [AV1](https://apps.microsoft.com/detail/9mvzqvxjbq9v) | [AC-3](https://apps.microsoft.com/detail/9nvjqjbdkn97)
 
@@ -120,7 +125,9 @@ A YouTube ellenőrzi a rendszeridőt. Javítás: Szinkronizáld a rendszeridőt.
 - Ha használod a VRCX-et, töröld a „VRCVideoCacher” indítási parancsikont a `%AppData%\VRCX\startup` mappából
 - Töröld a konfigurációt és a gyorsítótárat a `%AppData%\VRCVideoCacher` mappából
 - Töröld a „yt-dlp.exe” fájlt a `%AppData%\..\LocalLow\VRChat\VRChat\Tools` mappából. Indítsd újra a VRChatet.
+- Ha bekapcsoltad a **ChilloutVR Javítás** opciót: töröld a „yt-dlp.exe” fájlt a ChilloutVR telepítési mappájának `ChilloutVR_Data` almappájából (Steam → ChilloutVR → Kezelés → Helyi fájlok tallózása). Indítsd újra a ChilloutVR-t; bejelentkezéskor újra letölti a yt-dlp-t.
 
 **Linux:**
 - Töröld a konfigurációt és a gyorsítótárat a `~/.config/VRCVideoCacher` mappából
 - A VRChat Proton alatt fut, ezért töröld a „yt-dlp.exe” fájlt a Steam compat prefixből: `~/.steam/steam/steamapps/compatdata/438100/pfx/drive_c/users/steamuser/AppData/LocalLow/VRChat/VRChat/Tools`. Indítsd újra a VRChatet.
+- Ha bekapcsoltad a **ChilloutVR Javítás** opciót: töröld a „yt-dlp.exe” fájlt a Steam-könyvtárad `steamapps/common/ChilloutVR/ChilloutVR_Data` mappájából (pl. `~/.steam/steam/steamapps/common/ChilloutVR/ChilloutVR_Data`). Indítsd újra a ChilloutVR-t; bejelentkezéskor újra letölti a yt-dlp-t.

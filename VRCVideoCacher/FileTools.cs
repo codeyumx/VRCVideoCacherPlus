@@ -13,6 +13,20 @@ public class FileTools
     private static readonly string? BackupPathVrc;
     private static readonly string? YtdlPathReso;
     private static readonly string? BackupPathReso;
+    // ChilloutVR keeps yt-dlp in its game data folder, inside the Steam install (also under
+    // Proton). Looked up on first use so nobody without ChilloutVR patching pays for it.
+    private static readonly Lazy<string?> DefaultYtdlPathCvr = new(() =>
+        GetSteamLibraryPaths("661130")
+            .Select(library => Path.Join(library, "steamapps/common/ChilloutVR/ChilloutVR_Data"))
+            .Where(Directory.Exists)
+            .Select(dataPath => Path.Join(dataPath, "yt-dlp.exe"))
+            .FirstOrDefault());
+    // ChilloutVR's yt-dlp: the location set in Settings, else the default one. Read live so a
+    // changed location applies on save.
+    private static string? YtdlPathCvr => string.IsNullOrEmpty(ConfigManager.Config.ChilloutVrYtdlpPath)
+        ? DefaultYtdlPathCvr.Value
+        : ConfigManager.Config.ChilloutVrYtdlpPath;
+    private static string? BackupPathCvr => YtdlPathCvr is { } path ? $"{path}.bkp" : null;
     private static readonly ImmutableList<string> SteamPaths = [".var/app/com.valvesoftware.Steam", ".steam/steam", ".local/share/Steam"];
 
     static FileTools()
@@ -41,29 +55,12 @@ public class FileTools
             BackupPathReso = $"{YtdlPathReso}.bkp";
         }
 
-        string localLowPath;
-        if (OperatingSystem.IsWindows())
+        var localLowPath = GetLocalLowPath("438100");
+        if (localLowPath == null)
         {
-            localLowPath = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) + "Low";
-        }
-        else if (OperatingSystem.IsLinux())
-        {
-            var compatPath = GetCompatPath("438100");
-            if (string.IsNullOrEmpty(compatPath))
-            {
-                Log.Warning("Unable to find VRChat compat data, VRChat yt-dlp patching will be unavailable.");
-                localLowPath = string.Empty;
-            }
-            else
-            {
-                localLowPath = Path.Join(compatPath, "pfx/drive_c/users/steamuser/AppData/LocalLow");
-            }
+            Log.Warning("Unable to find VRChat compat data, VRChat yt-dlp patching will be unavailable.");
         }
         else
-        {
-            throw new NotImplementedException("Unknown platform");
-        }
-        if (!string.IsNullOrEmpty(localLowPath))
         {
             var vrcPath = Path.Join(localLowPath, "VRChat/VRChat/Tools/yt-dlp.exe");
             if (!File.Exists(vrcPath))
@@ -76,6 +73,23 @@ public class FileTools
                 BackupPathVrc = $"{vrcPath}.bkp";
             }
         }
+    }
+
+    /// <summary>
+    /// A Windows game's AppData\LocalLow: the user's own on Windows, the game's Proton
+    /// prefix on Linux. Null when the prefix is not found.
+    /// </summary>
+    private static string? GetLocalLowPath(string steamAppId)
+    {
+        if (OperatingSystem.IsWindows())
+            return Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) + "Low";
+        if (!OperatingSystem.IsLinux())
+            throw new NotImplementedException("Unknown platform");
+
+        var compatPath = GetCompatPath(steamAppId);
+        return string.IsNullOrEmpty(compatPath)
+            ? null
+            : Path.Join(compatPath, "pfx/drive_c/users/steamuser/AppData/LocalLow");
     }
 
     private static string? GetResonitePath()
@@ -120,41 +134,71 @@ public class FileTools
         if (!OperatingSystem.IsLinux())
             throw new InvalidOperationException("GetCompatPath is only supported on Linux");
 
-        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        var vdfPaths = SteamPaths
-            .Select(path => Path.Join(home, path, "steamapps/libraryfolders.vdf"))
-            .Where(File.Exists)
-            .ToList();
+        return GetSteamLibraryPaths(appid)
+            .Select(path => Path.Join(path, $"steamapps/compatdata/{appid}"))
+            .FirstOrDefault(Path.Exists);
+    }
+
+    /// <summary>
+    /// The Steam library folders that hold <paramref name="appid"/>, read from Steam's
+    /// libraryfolders.vdf: the default Steam install on Windows, the usual Steam locations
+    /// (native and Flatpak) on Linux.
+    /// </summary>
+    private static List<string> GetSteamLibraryPaths(string appid)
+    {
+        List<string> vdfPaths;
+        if (OperatingSystem.IsWindows())
+        {
+            vdfPaths = [@"C:\Program Files (x86)\Steam\steamapps\libraryfolders.vdf"];
+        }
+        else
+        {
+            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            vdfPaths = SteamPaths
+                .Select(path => Path.Join(home, path, "steamapps/libraryfolders.vdf"))
+                .ToList();
+        }
+        vdfPaths = vdfPaths.Where(File.Exists).ToList();
 
         if (vdfPaths.Count == 0)
         {
             Log.Error("No Steam folder exists!");
-            return null;
+            return [];
         }
 
         List<string> libraryPaths = [];
         foreach (var libraryFolders in vdfPaths)
         {
             Log.Debug("Checking Steam libraryfolders.vdf at {Path}", libraryFolders);
-            var stream = File.OpenRead(libraryFolders);
-            KVObject data = KVSerializer.Create(KVSerializationFormat.KeyValues1Text).Deserialize(stream);
-            foreach (var folder in data)
+            try
             {
-                // var label = folder["label"]?.ToString(CultureInfo.InvariantCulture);
-                // var name = string.IsNullOrEmpty(label) ? folder.Name : label;
-                // See https://github.com/ValveResourceFormat/ValveKeyValue/issues/30#issuecomment-1581924891
-                var apps = (IEnumerable<KVObject>)folder["apps"];
-                if (apps.Any(app => app.Name == appid))
-                    libraryPaths.Add(folder["path"].ToString(CultureInfo.InvariantCulture));
+                using var stream = File.OpenRead(libraryFolders);
+                KVObject data = KVSerializer.Create(KVSerializationFormat.KeyValues1Text).Deserialize(stream);
+                foreach (var folder in data)
+                {
+                    // See https://github.com/ValveResourceFormat/ValveKeyValue/issues/30#issuecomment-1581924891
+                    var apps = (IEnumerable<KVObject>)folder["apps"];
+                    if (apps.Any(app => app.Name == appid))
+                        libraryPaths.Add(folder["path"].ToString(CultureInfo.InvariantCulture));
+                }
+            }
+            catch (Exception e)
+            {
+                Log.Warning("Could not read {Path}: {Error}", libraryFolders, e.Message);
             }
         }
-
-        var paths = libraryPaths
-            .Select(path => Path.Join(path, $"steamapps/compatdata/{appid}"))
-            .Where(Path.Exists)
-            .ToImmutableList();
-        return paths.Count > 0 ? paths.First() : null;
+        return libraryPaths;
     }
+
+    // Every yt-dlp-stub build carries this message (as a UTF-16 string literal), so a stub left
+    // behind by an older build is recognised even though its hash differs from today's stub.
+    private static readonly byte[] StubMarker = System.Text.Encoding.Unicode.GetBytes("[VRCVideoCacher]");
+
+    /// <summary>
+    /// Whether <paramref name="content"/> is a yt-dlp-stub, this build's or an older one, as
+    /// opposed to the game's own yt-dlp.
+    /// </summary>
+    public static bool IsYtdlpStub(byte[] content) => content.AsSpan().IndexOf(StubMarker) >= 0;
 
     public static string? LocateFile(string filename)
     {
@@ -213,13 +257,30 @@ public class FileTools
         {
             RestoreYtdl(YtdlPathReso, BackupPathReso);
         }
+
+        if (ConfigManager.Config.PatchChilloutVr)
+        {
+            if (!BackupAndReplaceYtdl(YtdlPathCvr, BackupPathCvr))
+                Log.Warning("Can't find ChilloutVR data, it may not be installed. {Path}", YtdlPathCvr);
+        }
+        else
+        {
+            RestoreChilloutVr();
+        }
     }
 
     public static void RestoreAllYtdl()
     {
         RestoreYtdl(YtdlPathVrc, BackupPathVrc);
         RestoreYtdl(YtdlPathReso, BackupPathReso);
+        RestoreChilloutVr();
     }
+
+    /// <summary>
+    /// Restores ChilloutVR's yt-dlp at the location currently configured. Settings calls this
+    /// before switching locations, so the old one is not left patched.
+    /// </summary>
+    public static void RestoreChilloutVr() => RestoreYtdl(YtdlPathCvr, BackupPathCvr);
 
     private static bool BackupAndReplaceYtdl(string? ytdlPath, string? backupPath)
     {
@@ -232,14 +293,22 @@ public class FileTools
 
         try
         {
-            if (File.Exists(ytdlPath))
+            var existing = File.Exists(ytdlPath) ? File.ReadAllBytes(ytdlPath) : null;
+            if (existing != null && Program.ComputeBinaryContentHash(existing) == Program.YtdlpHash)
             {
-                var hash = Program.ComputeBinaryContentHash(File.ReadAllBytes(ytdlPath));
-                if (hash == Program.YtdlpHash)
-                {
-                    Log.Information("YT-DLP is already patched.");
-                    return true;
-                }
+                Log.Information("YT-DLP is already patched.");
+                return true;
+            }
+            // A stub from an older build (left behind by a crash) is replaced in place: backing
+            // it up would overwrite the game's real yt-dlp in the backup with a stub.
+            if (existing != null && IsYtdlpStub(existing))
+            {
+                Log.Information("Replacing a yt-dlp-stub from an older build.");
+                File.SetAttributes(ytdlPath, FileAttributes.Normal);
+                File.Delete(ytdlPath);
+            }
+            else if (existing != null)
+            {
                 if (File.Exists(backupPath))
                 {
                     try

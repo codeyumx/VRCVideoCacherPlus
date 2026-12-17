@@ -23,15 +23,29 @@ internal static class Program
 
     public static async Task Main(string[] args)
     {
-        var appDataPath =
-            Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) + "Low", @"VRChat\VRChat\Tools");
+        // The stub sits where the game keeps its yt-dlp, so the folder it runs from names the
+        // game, and the log goes next to it.
+        var appDataPath = AppContext.BaseDirectory;
         _logFilePath = Path.Join(appDataPath, "ytdl.log");
 
+        // ChilloutVR reads yt-dlp's JSON, so the cacher runs yt-dlp with ChilloutVR's own
+        // arguments and needs them passed along.
+        var isChilloutVr = appDataPath.Contains("ChilloutVR", StringComparison.OrdinalIgnoreCase);
         var url = string.Empty;
-        var avPro = true;
-        string source = "vrchat";
+        var avPro = !isChilloutVr;
+        string source = isChilloutVr ? "chilloutvr" : "vrchat";
         foreach (var arg in args)
         {
+            if (isChilloutVr)
+            {
+                if (arg.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+                {
+                    url = arg;
+                    break;
+                }
+                continue;
+            }
+
             if (arg.Contains("[protocol^=http]"))
             {
                 avPro = false;
@@ -67,7 +81,10 @@ internal static class Program
             using var httpClient = new HttpClient();
             httpClient.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("VRCVideoCacher", "1.0"));
             var inputUrl = Uri.EscapeDataString(url);
-            var response = await httpClient.GetAsync($"{BaseUrl}/api/getvideo?url={inputUrl}&avpro={avPro}&source={source}");
+            var requestUrl = $"{BaseUrl}/api/getvideo?url={inputUrl}&avpro={avPro}&source={source}";
+            if (isChilloutVr)
+                requestUrl += $"&args={Uri.EscapeDataString(string.Join('\n', args))}";
+            var response = await httpClient.GetAsync(requestUrl);
             var output = await response.Content.ReadAsStringAsync();
             WriteLog($"[Response] {output}");
             if (!response.IsSuccessStatusCode)

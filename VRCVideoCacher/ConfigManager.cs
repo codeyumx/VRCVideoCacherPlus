@@ -181,7 +181,16 @@ public class ConfigModel
     // refresh. Off by default: most users run the legacy extension, which only pushes cookies
     // when they visit YouTube. Gates the Beta-only UI in the Cookies panel.
     public bool UseBetaExtension = false;
+    // The moz-extension:// origin allowed to upload cookies; set by the first valid upload.
+    // Clear it to let a reinstalled (new UUID) Firefox extension pair again.
+    public string TrustedFirefoxExtensionOrigin = string.Empty;
     public bool YtdlpAutoUpdate = true;
+    // Tools the user picked to run instead of the managed copies; empty uses the managed one.
+    // Only applied while UseCustomUtils is on, so turning it off keeps the picks for later.
+    public bool UseCustomUtils = false;
+    public string YtdlpCustomPath = string.Empty;
+    public string DenoCustomPath = string.Empty;
+    public string FfmpegCustomPath = string.Empty;
     public bool AutoUpdateVrcVideoCacher = true;
     public string YtdlpAdditionalArgs = string.Empty;
     public string YtdlpDubLanguage = string.Empty;
@@ -202,6 +211,9 @@ public class ConfigModel
     public bool PatchResonite = false;
     public string ResonitePath = "";
     public bool PatchVrChat = true;
+    public bool PatchChilloutVr = false;
+    // ChilloutVR's yt-dlp.exe; empty uses ChilloutVR_Data in its Steam install folder.
+    public string ChilloutVrYtdlpPath = "";
 
     // Video Cacher
     public bool VideoPlayersEnabled = true;

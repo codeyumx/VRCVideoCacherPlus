@@ -34,6 +34,7 @@ VRCVideoCacherPlus는 VRCVideoCacher를 기반으로 하며, HLS 및 스트리�
 - 다운로드 대기열 및 수동 다운로드
 - HLS / 스트리밍 동영상 재생 목록 캐시
 - 기타 개선 사항
+- ChilloutVR 지원
 - 빌드
 
 <details>
@@ -69,6 +70,10 @@ VRChat이 스트리밍 동영상을 재생할 때 캐시 다운로드가 자동�
 - 대기 중인 항목의 "Download Now" 버튼 — 유휴 대기 지연을 건너뛰고 특정 항목을 즉시 다운로드 시작
 - 다운로드 대기열에 동영상 제목 표시
 
+#### ChilloutVR 지원
+
+**설정 → 게임 패치**에서 **ChilloutVR 패치**를 켜면 ChilloutVR의 동영상 플레이어도 이 앱을 거칩니다. 캐시된 동영상은 디스크에서 재생되고, YouTube에는 사용자의 쿠키가 전달됩니다. 앱은 Steam 라이브러리의 `steamapps\common\ChilloutVR\ChilloutVR_Data`에서 ChilloutVR의 yt-dlp를 찾습니다. 다른 위치에 있다면 **찾아보기...**로 선택하세요. ChilloutVR 지원은 새 기능이며 아직 게임 내에서 충분히 테스트되지 않았으니, 문제가 있으면 GitHub 이슈로 알려 주세요.
+
 #### 빌드
 ##### Windows
 Windows에서 사용자 테스트 완료.
@@ -90,7 +95,7 @@ Steam 앱 통합은 아직 지원되지 않습니다. SteamVR 통합은 테스�
 
 ### 어떻게 작동하나요?
 
-VRChat의 yt-dlp.exe를 자체 스텁 yt-dlp로 교체합니다. 이는 앱 시작 시 교체되고 종료 시 복원됩니다.
+VRChat의 yt-dlp.exe를 자체 스텁 yt-dlp로 교체합니다. 이는 앱 시작 시 교체되고 종료 시 복원됩니다. **ChilloutVR 패치**가 켜져 있으면 `ChilloutVR_Data`에 있는 ChilloutVR의 yt-dlp.exe도 같은 방식으로 처리합니다.
 
 누락된 코덱 자동 설치: [VP9](https://apps.microsoft.com/detail/9n4d0msmp0pt) | [AV1](https://apps.microsoft.com/detail/9mvzqvxjbq9v) | [AC-3](https://apps.microsoft.com/detail/9nvjqjbdkn97)
 
@@ -120,7 +125,9 @@ YouTube는 시스템 시간을 확인합니다. 해결 방법: 시스템 시간�
 - VRCX를 사용하는 경우 `%AppData%\VRCX\startup`에서 시작 바로 가기 "VRCVideoCacher"를 삭제하세요
 - `%AppData%\VRCVideoCacher`에서 설정과 캐시를 삭제하세요
 - `%AppData%\..\LocalLow\VRChat\VRChat\Tools`에서 "yt-dlp.exe"를 삭제하세요. VRChat을 다시 시작하세요.
+- **ChilloutVR 패치**를 켰었다면: ChilloutVR 설치 폴더(Steam → ChilloutVR → 관리 → 로컬 파일 보기)의 `ChilloutVR_Data`에서 "yt-dlp.exe"를 삭제하세요. ChilloutVR을 다시 시작하면 로그인할 때 yt-dlp를 다시 다운로드합니다.
 
 **Linux:**
 - `~/.config/VRCVideoCacher`에서 설정과 캐시를 삭제하세요
 - VRChat은 Proton에서 실행되므로 Steam compat 프리픽스에서 "yt-dlp.exe"를 삭제하세요: `~/.steam/steam/steamapps/compatdata/438100/pfx/drive_c/users/steamuser/AppData/LocalLow/VRChat/VRChat/Tools`. VRChat을 다시 시작하세요.
+- **ChilloutVR 패치**를 켰었다면: Steam 라이브러리의 `steamapps/common/ChilloutVR/ChilloutVR_Data`(예: `~/.steam/steam/steamapps/common/ChilloutVR/ChilloutVR_Data`)에서 "yt-dlp.exe"를 삭제하세요. ChilloutVR을 다시 시작하면 로그인할 때 yt-dlp를 다시 다운로드합니다.

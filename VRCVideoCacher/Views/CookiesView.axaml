@@ -67,8 +67,12 @@
                             </Button>
                         </WrapPanel>
 
-                        <CheckBox IsChecked="{Binding UseBetaExtension}" Content="{l:Localize UseBetaExtension}"
-                                  ToolTip.Tip="{l:Localize UseBetaExtensionTooltip}"/>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <CheckBox IsChecked="{Binding UseBetaExtension}" Content="{l:Localize UseBetaExtension}"/>
+                            <mi:MaterialIcon Kind="HelpCircleOutline" Width="16" Height="16" Foreground="#AAAAAA"
+                                             VerticalAlignment="Center" Background="Transparent"
+                                             ToolTip.Tip="{l:Localize UseBetaExtensionTooltip}"/>
+                        </StackPanel>
                     </StackPanel>
                 </Border>
 

@@ -28,6 +28,41 @@ bottom as tags only. The fork's own releases start at `2026.6.17`.
 
 ## Unreleased
 
+## [2026.12.16] — 2026-12-16
+
+Release on top of `2026.11.3`.
+
+- **ChilloutVR support.** **Settings → Game Patching → Patch ChilloutVR** (off by default) routes
+  ChilloutVR's video players through the app: cached videos play from disk and YouTube requests
+  get your cookies. ChilloutVR reads yt-dlp's JSON rather than a bare URL, so the stub passes
+  ChilloutVR's own yt-dlp arguments to the app, which runs them through its yt-dlp (with its
+  cookies and Deno), or on the cached file's URL when the video is cached. yt-dlp is found at
+  `steamapps/common/ChilloutVR/ChilloutVR_Data/yt-dlp.exe` in the Steam library (also under
+  Proton); **Browse...** points elsewhere. Not yet tested in game.
+- **Use your own yt-dlp, Deno or FFmpeg.** **Settings → Download Settings → Utils → Use Custom
+  Utils** shows a row per tool with **Browse...** and **Use Latest**: for example an older yt-dlp
+  when the newest nightly has a bug. A picked file is checked first: it has to run, yt-dlp has
+  to be 2025.11.12 or newer (the first with `--js-runtimes`) and Deno 2 or newer. Updates only
+  ever replace the app's own copies, so **Use Latest** switches back at once. The Dashboard shows
+  "Custom" for a picked tool.
+- **Help icons.** Settings explanations (Utils, custom utils, the cache download pause and speed
+  limit, pre-cached videos, ChilloutVR) and the Cookies page's beta-extension toggle now sit
+  behind a **?** icon instead of hover text on the control or a grey line.
+- **Fixed: a yt-dlp-stub left behind by an older build could replace the game's real yt-dlp in
+  the backup.** Stubs are now recognised by content, not only by this build's hash, and replaced
+  in place.
+- **The stub logs next to itself** (`ytdl.log` in the game's yt-dlp folder) instead of always in
+  VRChat's Tools folder.
+- **Cookie uploads only from the known extensions.** The cookie endpoints accept the original
+  Chrome Web Store extension, the Plus Chrome extension (now a fixed ID, set by a `key` in its
+  manifest) and the first Firefox extension that uploads (`TrustedFirefoxExtensionOrigin`; clear
+  it to pair a reinstalled one). Any other installed extension can no longer replace the cookie
+  file. Reload the unpacked Plus Chrome extension after updating; its ID changes once.
+- **Deno fallback download is verified.** When the GitHub API is unavailable, Deno now comes from
+  its GitHub release download, checked against the release's `.sha256sum`.
+- **PyPyDance video IDs are validated** before they become cache file names and yt-dlp output
+  templates.
+
 ## [2026.11.3] — 2026-11-03
 
 Release on top of `2026.9.30`. (`f4409c8`, `1cc7c93`, `055d96f`, `5298bc9`)

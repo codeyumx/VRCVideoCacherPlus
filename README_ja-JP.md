@@ -34,6 +34,7 @@ VRCVideoCacherPlus は VRCVideoCacher をベースにしており、HLS やス�
 - ダウンロードキューと手動ダウンロード
 - HLS / ストリーミング動画のプレイリストをキャッシュ
 - その他の改善
+- ChilloutVR 対応
 - ビルド
 
 <details>
@@ -69,6 +70,10 @@ VRChat がストリーミング動画を再生しているときに、キャッ�
 - キューアイテムの「Download Now」ボタン — アイドル待機の遅延をスキップして特定のアイテムを即座にダウンロード開始
 - ダウンロードキューに動画タイトルを表示
 
+#### ChilloutVR 対応
+
+**設定 → ゲームをパッチ** で **ChilloutVR をパッチ** をオンにすると、ChilloutVR の動画プレイヤーもこのアプリを経由します。キャッシュ済みの動画はディスクから再生され、YouTube にはあなたの Cookie が渡されます。アプリは Steam ライブラリの `steamapps\common\ChilloutVR\ChilloutVR_Data` から ChilloutVR の yt-dlp を探します。別の場所にある場合は **参照...** で選んでください。ChilloutVR 対応は新しく、ゲーム内での十分なテストはまだです。問題があれば GitHub の Issue で報告してください。
+
 #### ビルド
 ##### Windows
 Windows で十分にユーザーテスト済み。
@@ -90,7 +95,7 @@ Steam アプリの統合はまだ未対応です。SteamVR 統合はテスト済
 
 ### どのように動作しますか？
 
-VRChat の yt-dlp.exe を独自のスタブ yt-dlp に置き換えます。これはアプリ起動時に置き換えられ、終了時に復元されます。
+VRChat の yt-dlp.exe を独自のスタブ yt-dlp に置き換えます。これはアプリ起動時に置き換えられ、終了時に復元されます。 **ChilloutVR をパッチ** がオンの場合は、`ChilloutVR_Data` にある ChilloutVR の yt-dlp.exe も同じように扱います。
 
 不足しているコーデックの自動インストール: [VP9](https://apps.microsoft.com/detail/9n4d0msmp0pt) | [AV1](https://apps.microsoft.com/detail/9mvzqvxjbq9v) | [AC-3](https://apps.microsoft.com/detail/9nvjqjbdkn97)
 
@@ -120,7 +125,9 @@ YouTube はシステム時刻をチェックします。修正方法: システ�
 - VRCX を使用している場合は、`%AppData%\VRCX\startup` からスタートアップショートカット「VRCVideoCacher」を削除します
 - `%AppData%\VRCVideoCacher` から設定とキャッシュを削除します
 - `%AppData%\..\LocalLow\VRChat\VRChat\Tools` から「yt-dlp.exe」を削除します。VRChat を再起動します。
+- **ChilloutVR をパッチ** をオンにしていた場合: ChilloutVR のインストールフォルダー（Steam → ChilloutVR → 管理 → ローカルファイルを閲覧）の `ChilloutVR_Data` から「yt-dlp.exe」を削除します。ChilloutVR を再起動すると、ログイン時に yt-dlp が再ダウンロードされます。
 
 **Linux:**
 - `~/.config/VRCVideoCacher` から設定とキャッシュを削除します
 - VRChat は Proton 上で動作するため、Steam の compat プレフィックスから「yt-dlp.exe」を削除します: `~/.steam/steam/steamapps/compatdata/438100/pfx/drive_c/users/steamuser/AppData/LocalLow/VRChat/VRChat/Tools`。VRChat を再起動します。
+- **ChilloutVR をパッチ** をオンにしていた場合: Steam ライブラリの `steamapps/common/ChilloutVR/ChilloutVR_Data`（例: `~/.steam/steam/steamapps/common/ChilloutVR/ChilloutVR_Data`）から「yt-dlp.exe」を削除します。ChilloutVR を再起動すると、ログイン時に yt-dlp が再ダウンロードされます。

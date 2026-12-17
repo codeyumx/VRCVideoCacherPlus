@@ -3,6 +3,7 @@
   "name": "VRCVideoCacher Cookies Exporter",
   "version": "1.1.0",
   "description": "Sends your YouTube cookies to VRCVideoCacher running on localhost.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAhmDg3Hora4i2DOFO4hvI3XxpZvw4LTR2InF5UQUsMGzsfAZNsPgIXMp4/pfhOL29HeYrOg8mZC/vbIAye+cl5b2wI6UfN9GIEmWO2IIQc8vyT4o+G3LmQKp7023jZpspmBiIlxSWLP/fT92DZ8DX1RO95z0dCW/GWtQyBTNSciSCvCaDZaMukISWuCfBKW8vboY3b38KHSN7+5X1qyeN1tRFoK6uys/oo5CAK7Bv9C9Usrk9UzwBGxVKLxTY3fMuRyYJ0pBzNXSUSfvf3CCMHjXf2mZfCnIpjeP9fBC1pnVbN6QaWYFSap7hgqZxvXhe7V1Cjo5qJ6us1DHIiSXUVQIDAQAB",
   "permissions": ["cookies", "storage", "alarms"],
   "host_permissions": [
     "https://*.youtube.com/",

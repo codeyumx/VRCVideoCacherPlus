@@ -169,7 +169,12 @@ public partial class DashboardViewModel : ViewModelBase
     public void RefreshUtilStatuses()
     {
         // 1. yt-dlp Status
-        if (!File.Exists(YtdlManager.YtdlPath))
+        var config = ConfigManager.Config;
+        if (!string.IsNullOrEmpty(YtdlManager.ActiveCustom(config.YtdlpCustomPath)))
+        {
+            YtdlpStatus = File.Exists(YtdlManager.YtdlPath) ? "Custom" : "Missing";
+        }
+        else if (!File.Exists(YtdlManager.YtdlPath))
         {
             var sysYtdlp = FileTools.LocateFile(OperatingSystem.IsWindows() ? "yt-dlp.exe" : "yt-dlp");
             YtdlpStatus = sysYtdlp != null ? "Shim" : "Missing";
@@ -200,7 +205,11 @@ public partial class DashboardViewModel : ViewModelBase
         }
 
         // 2. Deno Status
-        if (!File.Exists(YtdlManager.DenoPath))
+        if (!string.IsNullOrEmpty(YtdlManager.ActiveCustom(config.DenoCustomPath)))
+        {
+            DenoStatus = File.Exists(YtdlManager.DenoPath) ? "Custom" : "Missing";
+        }
+        else if (!File.Exists(YtdlManager.DenoPath))
         {
             var systemDeno = FileTools.LocateFile(OperatingSystem.IsWindows() ? "deno.exe" : "deno");
             DenoStatus = systemDeno != null ? "Shim" : "Missing";
@@ -215,7 +224,11 @@ public partial class DashboardViewModel : ViewModelBase
         }
 
         // 3. FFmpeg Status
-        if (!File.Exists(YtdlManager.FfmpegPath))
+        if (!string.IsNullOrEmpty(YtdlManager.ActiveCustom(config.FfmpegCustomPath)))
+        {
+            FfmpegStatus = File.Exists(YtdlManager.FfmpegPath) ? "Custom" : "Missing";
+        }
+        else if (!File.Exists(YtdlManager.FfmpegPath))
         {
             var systemFfmpeg = FileTools.LocateFile(OperatingSystem.IsWindows() ? "ffmpeg.exe" : "ffmpeg");
             FfmpegStatus = systemFfmpeg != null ? "Shim" : "Missing";

@@ -283,6 +283,35 @@ public class VideoId
         return output;
     }
 
+    /// <summary>
+    /// Runs yt-dlp the way ChilloutVR asked, on <paramref name="url"/>: ChilloutVR reads the
+    /// JSON its own arguments produce, so those arguments are kept as they are, minus the
+    /// game's URL (<paramref name="gameUrl"/>; ours is appended) and its --js-runtimes (which
+    /// points at the game's Deno; ours is added).
+    /// </summary>
+    public static Task<(string Output, string Error, int ExitCode)> RunForChilloutVrAsync(
+        IReadOnlyList<string> gameArgs, string gameUrl, string url) =>
+        RunYtdlpAsync(BuildChilloutVrArgs(gameArgs, gameUrl), url);
+
+    public static List<string> BuildChilloutVrArgs(IReadOnlyList<string> gameArgs, string gameUrl)
+    {
+        var args = new List<string>();
+        for (var i = 0; i < gameArgs.Count; i++)
+        {
+            var arg = gameArgs[i];
+            if (arg == "--" || arg == gameUrl || arg.StartsWith("--js-runtimes=", StringComparison.Ordinal))
+                continue;
+            if (arg == "--js-runtimes")
+            {
+                i++; // and its value
+                continue;
+            }
+            args.Add(arg);
+        }
+        // Without its arguments yt-dlp would download the video instead of describing it.
+        return args.Count > 0 ? args : ["--dump-json"];
+    }
+
     public static async Task<Tuple<string, bool>> GetUrl(VideoInfo videoInfo, bool avPro)
     {
         // if url contains "results?" then it's a search

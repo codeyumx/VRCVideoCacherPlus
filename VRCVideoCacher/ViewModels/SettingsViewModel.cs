@@ -38,6 +38,22 @@ public partial class SettingsViewModel : ViewModelBase
     private bool _ytdlAutoUpdate;
 
     [ObservableProperty]
+    private bool _useCustomUtils;
+
+    [ObservableProperty]
+    private string _ytdlCustomPath = string.Empty;
+
+    [ObservableProperty]
+    private string _denoCustomPath = string.Empty;
+
+    [ObservableProperty]
+    private string _ffmpegCustomPath = string.Empty;
+
+    // Set by the view: opens a file picker titled with the tool's name and returns the chosen
+    // local path, or null.
+    public Func<string, Task<string?>>? PickExecutable { get; set; }
+
+    [ObservableProperty]
     private string _ytdlAdditionalArgs = string.Empty;
 
     [ObservableProperty]
@@ -83,6 +99,12 @@ public partial class SettingsViewModel : ViewModelBase
 
     [ObservableProperty]
     private bool _patchVRC;
+
+    [ObservableProperty]
+    private bool _patchChilloutVr;
+
+    [ObservableProperty]
+    private string _chilloutVrYtdlpPath = string.Empty;
 
 
     // Updates
@@ -155,6 +177,10 @@ public partial class SettingsViewModel : ViewModelBase
 
         WebServerUrl = config.YtdlpWebServerUrl;
         YtdlAutoUpdate = config.YtdlpAutoUpdate;
+        UseCustomUtils = config.UseCustomUtils;
+        YtdlCustomPath = config.YtdlpCustomPath;
+        DenoCustomPath = config.DenoCustomPath;
+        FfmpegCustomPath = config.FfmpegCustomPath;
         YtdlAdditionalArgs = config.YtdlpAdditionalArgs;
         YtdlDubLanguage = config.YtdlpDubLanguage;
         CachedAssetPath = config.CachedAssetPath;
@@ -170,6 +196,8 @@ public partial class SettingsViewModel : ViewModelBase
         CacheDownloadRateLimitMBs = plusConfig.CacheDownloadRateLimitMBs > 0 ? plusConfig.CacheDownloadRateLimitMBs : 5;
         PatchResonite = config.PatchResonite;
         PatchVRC = config.PatchVrChat;
+        PatchChilloutVr = config.PatchChilloutVr;
+        ChilloutVrYtdlpPath = config.ChilloutVrYtdlpPath;
         CloseToTray = config.CloseToTray;
         StartMinimized = config.StartMinimized;
         StartWithSteamVr = config.StartWithSteamVr;
@@ -234,6 +262,10 @@ public partial class SettingsViewModel : ViewModelBase
 
     partial void OnWebServerUrlChanged(string value) => SetHasChanges();
     partial void OnYtdlAutoUpdateChanged(bool value) => SetHasChanges();
+    partial void OnUseCustomUtilsChanged(bool value) => SetHasChanges();
+    partial void OnYtdlCustomPathChanged(string value) => SetHasChanges();
+    partial void OnDenoCustomPathChanged(string value) => SetHasChanges();
+    partial void OnFfmpegCustomPathChanged(string value) => SetHasChanges();
     partial void OnYtdlAdditionalArgsChanged(string value) => SetHasChanges();
     partial void OnYtdlDubLanguageChanged(string value) => SetHasChanges();
     partial void OnCachedAssetPathChanged(string value) => SetHasChanges();
@@ -248,6 +280,8 @@ public partial class SettingsViewModel : ViewModelBase
     partial void OnCacheDownloadRateLimitMBsChanged(int value) => SetHasChanges();
     partial void OnPatchResoniteChanged(bool value) => SetHasChanges();
     partial void OnPatchVRCChanged(bool value) => SetHasChanges();
+    partial void OnPatchChilloutVrChanged(bool value) => SetHasChanges();
+    partial void OnChilloutVrYtdlpPathChanged(string value) => SetHasChanges();
     partial void OnCloseToTrayChanged(bool value) => SetHasChanges();
     partial void OnStartMinimizedChanged(bool value) => SetHasChanges();
     partial void OnAutoUpdateChanged(bool value) => SetHasChanges();
@@ -263,7 +297,12 @@ public partial class SettingsViewModel : ViewModelBase
         // serves that directory, so this one genuinely cannot be applied live — say so
         // rather than appearing to have taken effect.
         var cachePathChanged = config.CachedAssetPath != CachedAssetPath;
-        var patchSettingsChanged = config.PatchVrChat != PatchVRC || config.PatchResonite != PatchResonite;
+        var cvrPathChanged = config.ChilloutVrYtdlpPath != ChilloutVrYtdlpPath;
+        var patchSettingsChanged = config.PatchVrChat != PatchVRC || config.PatchResonite != PatchResonite ||
+                                   config.PatchChilloutVr != PatchChilloutVr || cvrPathChanged;
+        // Restore the old location before it stops being the configured one.
+        if (cvrPathChanged)
+            FileTools.RestoreChilloutVr();
 
         if (config.YtdlpWebServerUrl != WebServerUrl)
         {
@@ -272,6 +311,10 @@ public partial class SettingsViewModel : ViewModelBase
         }
 
         config.YtdlpAutoUpdate = YtdlAutoUpdate;
+        config.UseCustomUtils = UseCustomUtils;
+        config.YtdlpCustomPath = YtdlCustomPath;
+        config.DenoCustomPath = DenoCustomPath;
+        config.FfmpegCustomPath = FfmpegCustomPath;
         config.YtdlpAdditionalArgs = YtdlAdditionalArgs;
         config.YtdlpDubLanguage = YtdlDubLanguage;
         config.CachedAssetPath = CachedAssetPath;
@@ -285,6 +328,8 @@ public partial class SettingsViewModel : ViewModelBase
         plusConfig.CacheYouTubePreferVp9 = CacheYouTubePreferVp9;
         config.PatchResonite = PatchResonite;
         config.PatchVrChat = PatchVRC;
+        config.PatchChilloutVr = PatchChilloutVr;
+        config.ChilloutVrYtdlpPath = ChilloutVrYtdlpPath;
         config.CloseToTray = CloseToTray;
         config.StartMinimized = StartMinimized;
         config.StartWithSteamVr = StartWithSteamVr;
@@ -341,6 +386,74 @@ public partial class SettingsViewModel : ViewModelBase
     {
         PreCacheVideos.Remove(url);
     }
+
+    [RelayCommand]
+    private async Task BrowseYtdlp()
+    {
+        if (await PickTool("yt-dlp", "--version", YtdlManager.IsSupportedYtdlpVersion,
+                YtdlManager.MinimumYtdlpVersion) is { } path)
+            YtdlCustomPath = path;
+    }
+
+    [RelayCommand]
+    private async Task BrowseDeno()
+    {
+        if (await PickTool("Deno", "--version", YtdlManager.IsSupportedDenoVersion,
+                $"{YtdlManager.MinimumDenoMajorVersion}.0") is { } path)
+            DenoCustomPath = path;
+    }
+
+    [RelayCommand]
+    private async Task BrowseFfmpeg()
+    {
+        if (await PickTool("FFmpeg", "-version", YtdlManager.IsFfmpegVersion, null) is { } path)
+            FfmpegCustomPath = path;
+    }
+
+    [RelayCommand]
+    private void UseLatestYtdlp() => YtdlCustomPath = string.Empty;
+
+    [RelayCommand]
+    private void UseLatestDeno() => DenoCustomPath = string.Empty;
+
+    [RelayCommand]
+    private void UseLatestFfmpeg() => FfmpegCustomPath = string.Empty;
+
+    /// <summary>
+    /// Lets the user pick a tool binary and returns its path, or null when it was cancelled or
+    /// refused. Checked here, not at save: a binary that won't run or is too old fails every
+    /// request that uses it.
+    /// </summary>
+    private async Task<string?> PickTool(string tool, string versionArg, Func<string, bool> isSupported,
+        string? minimumVersion)
+    {
+        if (PickExecutable == null)
+            return null;
+        var path = await PickExecutable(tool);
+        if (string.IsNullOrEmpty(path))
+            return null;
+
+        var versionLine = await YtdlManager.GetVersionLine(path, versionArg);
+        if (versionLine != null && isSupported(versionLine))
+            return path;
+
+        // A tool without a minimum version is only refused when the file is not that tool.
+        StatusMessage = versionLine == null || minimumVersion == null
+            ? string.Format(Localizer.Get("CustomToolWontRun"), tool)
+            : string.Format(Localizer.Get("CustomToolTooOld"), tool, versionLine, minimumVersion);
+        StatusMessageColor = "#EF5350";
+        return null;
+    }
+
+    [RelayCommand]
+    private async Task BrowseChilloutVrYtdlp()
+    {
+        if (PickExecutable != null && await PickExecutable("ChilloutVR yt-dlp.exe") is { Length: > 0 } path)
+            ChilloutVrYtdlpPath = path;
+    }
+
+    [RelayCommand]
+    private void UseDefaultChilloutVrYtdlp() => ChilloutVrYtdlpPath = string.Empty;
 
     [RelayCommand]
     private void OpenUtilsFolder() => OpenUrl.OpenFolder(Program.UtilsPath);

@@ -58,7 +58,12 @@ public class PyPyDanceIntegration : Integration
 
         // "video" is the API endpoint's own path segment: seeing it means the redirect was
         // not followed, and using it would collide every track onto one cache file.
-        if (string.IsNullOrEmpty(videoId) || videoId is "." or ".." or "video")
+        if (string.IsNullOrEmpty(videoId) || videoId == "video")
+            return null;
+
+        // The redirect target is any web host, and the id becomes a file path and part of
+        // yt-dlp's -o template: '%' would expand fields, ':' is an NTFS stream on Windows.
+        if (!videoId.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-'))
             return null;
 
         return videoId;
