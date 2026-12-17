@@ -98,7 +98,7 @@ Finished HLS streaming playlists (`.m3u8` and mpegts variants like VRDancing's b
 
 #### ChilloutVR support
 
-Turn on **Patch ChilloutVR** in **Settings → Game Patching** and ChilloutVR's video players go through the app too: cached videos play from disk, and YouTube gets your cookies. The app looks for ChilloutVR's yt-dlp in `steamapps\common\ChilloutVR\ChilloutVR_Data` in your Steam library; if yours is somewhere else, pick it with **Browse...**. ChilloutVR support is new and hasn't been fully tested in game yet, so please report problems in a GitHub issue.
+Turn on **Patch ChilloutVR** in **Settings → Game Patching** and ChilloutVR's video players go through the app too: cached videos play from disk, and YouTube gets your cookies. The app looks for ChilloutVR's yt-dlp (`youtube-dl.exe`) in `steamapps\common\ChilloutVR\ChilloutVR_Data` in your Steam library; if yours is somewhere else, pick it with **Browse...**. ChilloutVR support is new and hasn't been fully tested in game yet, so please report problems in a GitHub issue.
 
 #### Builds
 ##### Windows
@@ -121,7 +121,7 @@ You can leave general comments and feedback here: [Feedback](https://tally.so/r/
 
 ### How does it work?
 
-It replaces VRChat's yt-dlp.exe with our own stub yt-dlp, this gets replaced on application startup and is restored on exit. With **Patch ChilloutVR** on, it does the same with ChilloutVR's yt-dlp.exe in `ChilloutVR_Data`.
+It replaces VRChat's yt-dlp.exe with our own stub yt-dlp, this gets replaced on application startup and is restored on exit. With **Patch ChilloutVR** on, it does the same with ChilloutVR's youtube-dl.exe in `ChilloutVR_Data`.
 
 Auto install missing codecs: [VP9](https://apps.microsoft.com/detail/9n4d0msmp0pt) | [AV1](https://apps.microsoft.com/detail/9mvzqvxjbq9v) | [AC-3](https://apps.microsoft.com/detail/9nvjqjbdkn97)
 
@@ -151,9 +151,9 @@ YouTube checks system time. Fix: Sync system time, Open Windows Settings -> Time
 - If you have VRCX, delete the startup shortcut "VRCVideoCacher" from `%AppData%\VRCX\startup`
 - Delete config and cache from `%AppData%\VRCVideoCacher`
 - Delete "yt-dlp.exe" from `%AppData%\..\LocalLow\VRChat\VRChat\Tools`. Restart VRChat.
-- If you turned on **Patch ChilloutVR**: delete "yt-dlp.exe" from `ChilloutVR_Data` in the ChilloutVR install folder (Steam → ChilloutVR → Manage → Browse local files). Restart ChilloutVR; it downloads yt-dlp again when you log in.
+- If you turned on **Patch ChilloutVR**: delete "youtube-dl.exe" from `ChilloutVR_Data` in the ChilloutVR install folder (Steam → ChilloutVR → Manage → Browse local files). Restart ChilloutVR; it downloads yt-dlp again when you log in.
 
 **Linux:**
 - Delete config and cache from `~/.config/VRCVideoCacher`
 - VRChat runs under Proton, so delete "yt-dlp.exe" from the Steam compat prefix: `~/.steam/steam/steamapps/compatdata/438100/pfx/drive_c/users/steamuser/AppData/LocalLow/VRChat/VRChat/Tools`. Restart VRChat.
-- If you turned on **Patch ChilloutVR**: delete "yt-dlp.exe" from `steamapps/common/ChilloutVR/ChilloutVR_Data` in your Steam library (e.g. `~/.steam/steam/steamapps/common/ChilloutVR/ChilloutVR_Data`). Restart ChilloutVR; it downloads yt-dlp again when you log in.
+- If you turned on **Patch ChilloutVR**: delete "youtube-dl.exe" from `steamapps/common/ChilloutVR/ChilloutVR_Data` in your Steam library (e.g. `~/.steam/steam/steamapps/common/ChilloutVR/ChilloutVR_Data`). Restart ChilloutVR; it downloads yt-dlp again when you log in.

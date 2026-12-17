@@ -363,6 +363,60 @@ public class VideoDownloader
         OnQueueChanged?.Invoke();
     }
 
+    /// <summary>
+    /// Caches a YouTube video from an mp4 a game already downloaded through our yt-dlp, so it
+    /// is not downloaded a second time. The source is copied, not moved: the game plays it.
+    /// Published the way a finished download is. False when the source is not a usable mp4.
+    /// </summary>
+    public static async Task<bool> TryImportDownloadAsync(string videoId, string sourcePath)
+    {
+        if (!string.Equals(Path.GetExtension(sourcePath), ".mp4", StringComparison.OrdinalIgnoreCase))
+            return false;
+        var fileName = $"{videoId}.mp4";
+        var filePath = Path.Join(CacheManager.CachePath, fileName);
+        if (File.Exists(filePath))
+            return true;
+
+        // The same gate a queued download passes (length limit, live streams).
+        var (id, skipReason) = await VideoId.TryGetYouTubeVideoId($"https://www.youtube.com/watch?v={videoId}");
+        if (string.IsNullOrEmpty(id))
+        {
+            Log.Information("Not caching {VideoId}: {Reason}", videoId, skipReason);
+            return false;
+        }
+
+        // Its own temp name, so a queued download of the same video does not collide with it;
+        // the TempPrefix still lets the startup sweep remove one left by a crash.
+        var temp = TempPathFor($"{videoId}.import", "mp4");
+        try
+        {
+            await using (var source = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            await using (var destination = new FileStream(temp, FileMode.Create, FileAccess.Write))
+                await source.CopyToAsync(destination);
+
+            if (!VideoFileValidator.IsLikelyValidVideo(temp))
+            {
+                Log.Warning("Downloaded file for {VideoId} failed validation; not caching it.", videoId);
+                VideoFileValidator.TryDelete(temp);
+                return false;
+            }
+
+            using (CacheManager.PinFile(fileName))
+            {
+                File.Move(temp, filePath, overwrite: false);
+                CacheManager.AddToCache(fileName);
+            }
+            Log.Information("Cached {VideoId} from the game's download.", videoId);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log.Warning("Could not cache {VideoId} from {Path}: {Error}", videoId, sourcePath, ex.Message);
+            VideoFileValidator.TryDelete(temp);
+            return File.Exists(filePath);
+        }
+    }
+
     // Public accessors for UI
     public static IReadOnlyList<Database.Models.PendingDownload> GetQueueSnapshot() => DatabaseManager.GetPendingDownloads();
     public static int GetQueueCount()

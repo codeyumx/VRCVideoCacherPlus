@@ -14,14 +14,18 @@ public class FileTools
     private static readonly string? BackupPathVrc;
     private static readonly string? YtdlPathReso;
     private static readonly string? BackupPathReso;
+    private const string ChilloutVrAppId = "661130";
     // ChilloutVR keeps yt-dlp in its game data folder, inside the Steam install (also under
-    // Proton). Looked up on first use so nobody without ChilloutVR patching pays for it.
+    // Proton), named youtube-dl.exe: that is the only name the game runs. Looked up on first
+    // use so nobody without ChilloutVR patching pays for it.
     private static readonly Lazy<string?> DefaultYtdlPathCvr = new(() =>
-        GetSteamLibraryPaths("661130")
+        GetSteamLibraryPaths(ChilloutVrAppId)
             .Select(library => Path.Join(library, "steamapps/common/ChilloutVR/ChilloutVR_Data"))
             .Where(Directory.Exists)
-            .Select(dataPath => Path.Join(dataPath, "yt-dlp.exe"))
+            .Select(dataPath => Path.Join(dataPath, "youtube-dl.exe"))
             .FirstOrDefault());
+    // Builds up to 2026.12.16-rc2 put the ChilloutVR stub at yt-dlp.exe, which the game never runs.
+    private const string LegacyStubNameCvr = "yt-dlp.exe";
     // ChilloutVR's yt-dlp: the location set in Settings, else the default one. Read live so a
     // changed location applies on save.
     private static string? YtdlPathCvr => string.IsNullOrEmpty(ConfigManager.Config.ChilloutVrYtdlpPath)
@@ -73,6 +77,41 @@ public class FileTools
                 YtdlPathVrc = vrcPath;
                 BackupPathVrc = $"{vrcPath}.bkp";
             }
+        }
+    }
+
+    /// <summary>
+    /// The path on this machine for a path ChilloutVR (a Windows program) passed to yt-dlp.
+    /// On Windows that is the path itself. Under Proton, Z: is the Linux root and C: the
+    /// game's prefix. Null for a path that cannot be mapped.
+    /// </summary>
+    public static string? ToChilloutVrHostPath(string gamePath)
+    {
+        if (OperatingSystem.IsWindows())
+            return gamePath;
+        return MapProtonPath(gamePath, () => OperatingSystem.IsLinux() ? GetCompatPath(ChilloutVrAppId) : null);
+    }
+
+    /// <summary>
+    /// Maps a Windows path from inside a Proton prefix to the Linux path: Z: is the Linux
+    /// root, C: is the prefix's drive_c under <paramref name="compatPath"/>. Null for any
+    /// other drive, a relative path, or C: without a prefix.
+    /// </summary>
+    internal static string? MapProtonPath(string gamePath, Func<string?> compatPath)
+    {
+        if (gamePath.Length < 3 || gamePath[1] != ':' || gamePath[2] is not ('\\' or '/'))
+            return null;
+
+        var rest = gamePath[3..].Replace('\\', '/');
+        switch (char.ToUpperInvariant(gamePath[0]))
+        {
+            case 'Z':
+                return "/" + rest;
+            case 'C':
+                var prefix = compatPath();
+                return string.IsNullOrEmpty(prefix) ? null : $"{prefix.TrimEnd('/')}/pfx/drive_c/{rest}";
+            default:
+                return null;
         }
     }
 
@@ -249,14 +288,134 @@ public class FileTools
             RestoreYtdl(YtdlPathReso, BackupPathReso);
         }
 
-        if (ConfigManager.Config.PatchChilloutVr)
+        lock (CvrLock)
         {
-            if (!BackupAndReplaceYtdl(YtdlPathCvr, BackupPathCvr))
-                Log.Warning("Can't find ChilloutVR data, it may not be installed. {Path}", YtdlPathCvr);
+            RemoveLegacyChilloutVrStub();
+            if (ConfigManager.Config.PatchChilloutVr)
+            {
+                if (!BackupAndReplaceYtdl(YtdlPathCvr, BackupPathCvr))
+                    Log.Warning("Can't find ChilloutVR data, it may not be installed. {Path}", YtdlPathCvr);
+                WatchChilloutVr(YtdlPathCvr);
+            }
+            else
+            {
+                WatchChilloutVr(null);
+                RestoreYtdl(YtdlPathCvr, BackupPathCvr);
+            }
         }
-        else
+    }
+
+    // ChilloutVR downloads its yt-dlp again when it decides there is an update, which can
+    // replace the stub while the application runs. The watcher patches the new one in turn.
+    private static readonly object CvrLock = new();
+    private static FileSystemWatcher? _cvrWatcher;
+    private static Timer? _cvrRepatchTimer;
+    private static int _cvrRepatchAttempts;
+    private const int CvrRepatchDelayMs = 3000;
+    private const int CvrRepatchMaxAttempts = 5;
+
+    /// <summary>
+    /// Watches <paramref name="ytdlPath"/> for the game replacing it; null stops watching.
+    /// Called under <see cref="CvrLock"/>.
+    /// </summary>
+    private static void WatchChilloutVr(string? ytdlPath)
+    {
+        _cvrWatcher?.Dispose();
+        _cvrWatcher = null;
+        if (string.IsNullOrEmpty(ytdlPath) || Path.GetDirectoryName(ytdlPath) is not { } dir || !Directory.Exists(dir))
+            return;
+
+        try
         {
-            RestoreChilloutVr();
+            var watcher = new FileSystemWatcher(dir, Path.GetFileName(ytdlPath))
+            {
+                NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size,
+            };
+            watcher.Created += (_, _) => ScheduleChilloutVrRepatch(resetAttempts: true);
+            watcher.Changed += (_, _) => ScheduleChilloutVrRepatch(resetAttempts: true);
+            watcher.Renamed += (_, _) => ScheduleChilloutVrRepatch(resetAttempts: true);
+            watcher.EnableRaisingEvents = true;
+            _cvrWatcher = watcher;
+        }
+        catch (Exception ex)
+        {
+            Log.Warning("Cannot watch {Path} for ChilloutVR updates: {Error}", ytdlPath, ex.Message);
+        }
+    }
+
+    // A download raises several events, and the game may still be writing the file: wait for
+    // quiet, then patch, and retry a locked file a few times.
+    private static void ScheduleChilloutVrRepatch(bool resetAttempts)
+    {
+        lock (CvrLock)
+        {
+            if (resetAttempts)
+                _cvrRepatchAttempts = 0;
+            _cvrRepatchTimer ??= new Timer(_ => RepatchChilloutVr());
+            _cvrRepatchTimer.Change(CvrRepatchDelayMs, Timeout.Infinite);
+        }
+    }
+
+    private static void RepatchChilloutVr()
+    {
+        lock (CvrLock)
+        {
+            if (_cvrWatcher == null || !ConfigManager.Config.PatchChilloutVr || YtdlPathCvr is not { } path)
+                return;
+            try
+            {
+                // Our own write raises the same events: the stub is left as it is.
+                if (!File.Exists(path) || YtdlpStub.IsStub(File.ReadAllBytes(path)))
+                    return;
+            }
+            catch (IOException)
+            {
+                // Still being written: fall through to the retry below.
+            }
+
+            Log.Information("ChilloutVR replaced its yt-dlp; patching it again.");
+            if (BackupAndReplaceYtdl(path, BackupPathCvr))
+                return;
+            if (++_cvrRepatchAttempts < CvrRepatchMaxAttempts)
+                _cvrRepatchTimer?.Change(CvrRepatchDelayMs, Timeout.Infinite);
+            else
+                Log.Warning("Gave up patching ChilloutVR's yt-dlp at {Path} again; it is patched on the next start.", path);
+        }
+    }
+
+    /// <summary>
+    /// Deletes the stub older builds left at ChilloutVR_Data\yt-dlp.exe. Only a file that
+    /// carries the stub's marker is deleted: anything else there is the game's own.
+    /// </summary>
+    private static void RemoveLegacyChilloutVrStub()
+    {
+        if (Path.GetDirectoryName(DefaultYtdlPathCvr.Value) is not { } dataPath)
+            return;
+        var legacyPath = Path.Join(dataPath, LegacyStubNameCvr);
+        // The user may have pointed the ChilloutVR location at this very file.
+        if (string.Equals(Path.GetFullPath(legacyPath), YtdlPathCvr is { } cvr ? Path.GetFullPath(cvr) : null,
+                StringComparison.OrdinalIgnoreCase))
+            return;
+        DeleteIfStub(legacyPath);
+    }
+
+    /// <summary>
+    /// Deletes <paramref name="path"/> if it is a yt-dlp-stub, i.e. a file this application
+    /// wrote. Any other file is left alone.
+    /// </summary>
+    private static void DeleteIfStub(string path)
+    {
+        try
+        {
+            if (!File.Exists(path) || !YtdlpStub.IsStub(File.ReadAllBytes(path)))
+                return;
+            File.SetAttributes(path, FileAttributes.Normal);
+            File.Delete(path);
+            Log.Information("Removed yt-dlp-stub at {Path}.", path);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Failed to remove yt-dlp-stub at {Path}", path);
         }
     }
 
@@ -268,10 +427,18 @@ public class FileTools
     }
 
     /// <summary>
-    /// Restores ChilloutVR's yt-dlp at the location currently configured. Settings calls this
-    /// before switching locations, so the old one is not left patched.
+    /// Restores ChilloutVR's yt-dlp at the location currently configured, and stops patching
+    /// it again. Settings calls this before switching locations, so the old one is not left
+    /// patched; ApplyPatchSettings then watches the new one.
     /// </summary>
-    public static void RestoreChilloutVr() => RestoreYtdl(YtdlPathCvr, BackupPathCvr);
+    public static void RestoreChilloutVr()
+    {
+        lock (CvrLock)
+        {
+            WatchChilloutVr(null);
+            RestoreYtdl(YtdlPathCvr, BackupPathCvr);
+        }
+    }
 
     private static bool BackupAndReplaceYtdl(string? ytdlPath, string? backupPath)
     {
@@ -341,10 +508,15 @@ public class FileTools
 
     private static void RestoreYtdl(string? ytdlPath, string? backupPath)
     {
-        if (string.IsNullOrEmpty(ytdlPath) ||
-            string.IsNullOrEmpty(backupPath) ||
-            !File.Exists(backupPath))
+        if (string.IsNullOrEmpty(ytdlPath) || string.IsNullOrEmpty(backupPath))
             return;
+        // No backup: the game had no yt-dlp there when it was patched. Only the stub is
+        // removed, so the game downloads its own again.
+        if (!File.Exists(backupPath))
+        {
+            DeleteIfStub(ytdlPath);
+            return;
+        }
 
         try
         {

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Web;
 using Serilog;
 using VRCVideoCacher.Database;
@@ -284,14 +285,68 @@ public class VideoId
     }
 
     /// <summary>
-    /// Runs yt-dlp the way ChilloutVR asked, on <paramref name="url"/>: ChilloutVR reads the
-    /// JSON its own arguments produce, so those arguments are kept as they are, minus the
-    /// game's URL (<paramref name="gameUrl"/>; ours is appended) and its --js-runtimes (which
-    /// points at the game's Deno; ours is added).
+    /// Runs yt-dlp the way ChilloutVR asked, on <paramref name="url"/>: ChilloutVR reads what
+    /// its own arguments make yt-dlp print (the JSON, or the downloaded file's path), so those
+    /// arguments are kept as they are, minus the game's URL (<paramref name="gameUrl"/>; ours
+    /// is appended) and the game's tool paths (ours are added). A download goes to the folder
+    /// the game named, mapped to this machine, and the paths yt-dlp prints are mapped back.
+    /// DownloadedFile is that file on this machine, when yt-dlp reported one.
     /// </summary>
-    public static Task<(string Output, string Error, int ExitCode)> RunForChilloutVrAsync(
-        IReadOnlyList<string> gameArgs, string gameUrl, string url) =>
-        RunYtdlpAsync(BuildChilloutVrArgs(gameArgs, gameUrl), url);
+    public static async Task<(string Output, string Error, int ExitCode, string? DownloadedFile)> RunForChilloutVrAsync(
+        IReadOnlyList<string> gameArgs, string gameUrl, string url, ChilloutVrDownload? download)
+    {
+        var (output, error, exitCode) = await RunYtdlpAsync(BuildChilloutVrArgs(gameArgs, gameUrl, download?.HostPath), url);
+        if (download == null)
+            return (output, error, exitCode, null);
+        var downloadedFile = FindDownloadedFile(output);
+        if (download.HostPath != download.GamePath)
+            output = output.Replace(download.HostPath, download.GamePath, StringComparison.Ordinal);
+        return (output, error, exitCode, downloadedFile);
+    }
+
+    // The two lines ChilloutVR reads a download's file from, as its own regexes match them.
+    private static readonly Regex MergedFileLine = new(@"\[Merger\] Merging formats into ""(?<file>.*?)""", RegexOptions.Compiled);
+    private static readonly Regex ExistingFileLine = new(@"\[download\] (?<file>.*?) has already been downloaded", RegexOptions.Compiled);
+
+    /// <summary>The file yt-dlp reports a download ended in, or null.</summary>
+    public static string? FindDownloadedFile(string output)
+    {
+        var match = MergedFileLine.Match(output);
+        if (!match.Success)
+            match = ExistingFileLine.Match(output);
+        return match.Success ? match.Groups["file"].Value : null;
+    }
+
+    /// <summary>The folder a ChilloutVR download goes to: as the game named it, and on this machine.</summary>
+    public sealed record ChilloutVrDownload(string GamePath, string HostPath)
+    {
+        /// <summary>
+        /// The line yt-dlp prints for a file that is already in place, which ChilloutVR reads
+        /// the file's path from.
+        /// </summary>
+        public string AlreadyDownloadedLine(string fileName) =>
+            $"[download] {GamePath.TrimEnd('\\', '/')}\\{fileName} has already been downloaded";
+    }
+
+    // yt-dlp options that only describe the video; ChilloutVR resolves with --dump-json.
+    private static readonly HashSet<string> DescribeOptions =
+        ["-j", "--dump-json", "-J", "--dump-single-json", "-g", "--get-url", "-s", "--simulate"];
+
+    /// <summary>
+    /// The download folder (-P) of a ChilloutVR request that downloads the video rather than
+    /// describing it. Null for a request that describes it.
+    /// </summary>
+    public static string? GetChilloutVrDownloadPath(IReadOnlyList<string> gameArgs)
+    {
+        if (gameArgs.Any(DescribeOptions.Contains))
+            return null;
+        for (var i = 0; i < gameArgs.Count - 1; i++)
+        {
+            if (gameArgs[i] is "-P" or "--paths")
+                return gameArgs[i + 1];
+        }
+        return null;
+    }
 
     /// <summary>
     /// Fills in what yt-dlp's generic JSON for a cached file's local URL lacks: the video's
@@ -324,21 +379,66 @@ public class VideoId
         return node.ToJsonString();
     }
 
-    public static List<string> BuildChilloutVrArgs(IReadOnlyList<string> gameArgs, string gameUrl)
+    // The ChilloutVR options passed on to yt-dlp. Anything else is dropped: the arguments
+    // reach the API from any local caller, and yt-dlp has options such as --exec that run
+    // commands. Options taking a value, then flags.
+    private static readonly HashSet<string> ChilloutVrValueOptions =
+    [
+        "-f", "--format", "-S", "--format-sort", "--merge-output-format", "-P", "--paths", "-o", "--output",
+        "--impersonate", "--extractor-args", "--referer", "--user-agent",
+    ];
+    private static readonly HashSet<string> ChilloutVrFlags =
+    [
+        "-j", "--dump-json", "-J", "--dump-single-json", "-g", "--get-url", "-s", "--simulate", "--skip-download",
+        "--ignore-no-formats-error", "--no-playlist", "--restrict-filenames", "--force-overwrites",
+    ];
+    // The game's own tools: under Proton they are Windows paths, and ours are added anyway.
+    private static readonly HashSet<string> GameToolOptions = ["--js-runtimes", "--ffmpeg-location"];
+
+    /// <summary>
+    /// ChilloutVR's yt-dlp arguments that are safe to pass on, minus its URL and tool paths.
+    /// With <paramref name="hostDownloadPath"/>, the download folder (-P) is replaced by it.
+    /// </summary>
+    public static List<string> BuildChilloutVrArgs(IReadOnlyList<string> gameArgs, string gameUrl,
+        string? hostDownloadPath = null)
     {
         var args = new List<string>();
+        List<string>? dropped = null;
         for (var i = 0; i < gameArgs.Count; i++)
         {
             var arg = gameArgs[i];
-            if (arg == "--" || arg == gameUrl || arg.StartsWith("--js-runtimes=", StringComparison.Ordinal))
-                continue;
-            if (arg == "--js-runtimes")
+            var eq = arg.StartsWith("--", StringComparison.Ordinal) ? arg.IndexOf('=') : -1;
+            var name = eq > 0 ? arg[..eq] : arg;
+            var hasValue = eq < 0 && i + 1 < gameArgs.Count;
+
+            if (ChilloutVrValueOptions.Contains(name))
             {
-                i++; // and its value
-                continue;
+                if (eq < 0 && !hasValue)
+                    continue; // a dangling option at the end
+                var value = eq > 0 ? arg[(eq + 1)..] : gameArgs[++i];
+                if (hostDownloadPath != null && name is "-P" or "--paths")
+                    value = hostDownloadPath;
+                args.Add(name);
+                args.Add(value);
             }
-            args.Add(arg);
+            else if (ChilloutVrFlags.Contains(arg))
+            {
+                args.Add(arg);
+            }
+            else if (GameToolOptions.Contains(name))
+            {
+                if (eq < 0)
+                    i++; // and its value
+            }
+            else if (arg != "--" && arg != gameUrl)
+            {
+                // An unknown option, or a value of one: a bare word is never a valid argument
+                // here, since the URL is ours to append.
+                (dropped ??= []).Add(arg);
+            }
         }
+        if (dropped != null)
+            Log.Warning("Dropped ChilloutVR yt-dlp arguments: {Args}", string.Join(' ', dropped));
         // Without its arguments yt-dlp would download the video instead of describing it.
         return args.Count > 0 ? args : ["--dump-json"];
     }

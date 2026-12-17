@@ -78,7 +78,9 @@ internal static class Program
 
         try
         {
-            using var httpClient = new HttpClient();
+            // A ChilloutVR download runs yt-dlp to completion before the reply, which for a long
+            // video takes longer than HttpClient's default 100 seconds.
+            using var httpClient = new HttpClient { Timeout = TimeSpan.FromMinutes(30) };
             httpClient.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("VRCVideoCacher", "1.0"));
             var inputUrl = Uri.EscapeDataString(url);
             var requestUrl = $"{BaseUrl}/api/getvideo?url={inputUrl}&avpro={avPro}&source={source}";
@@ -95,7 +97,8 @@ internal static class Program
         {
             WriteLog("[Error] Connection refused. Is the server running?");
             await Console.Error.WriteLineAsync("ERROR: [VRCVideoCacher] Connection refused. Is VRCVideoCacher running?");
-            var ytdlPath = Path.Join(appDataPath, "yt-dlp.exe");
+            // The stub's own file: yt-dlp.exe for VRChat and Resonite, youtube-dl.exe for ChilloutVR.
+            var ytdlPath = Environment.ProcessPath ?? Path.Join(appDataPath, "yt-dlp.exe");
             if (File.Exists(ytdlPath) && File.GetAttributes(ytdlPath).HasFlag(FileAttributes.ReadOnly))
             {
                 var attr = File.GetAttributes(ytdlPath);

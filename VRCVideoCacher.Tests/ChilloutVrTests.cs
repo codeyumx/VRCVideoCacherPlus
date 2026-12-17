@@ -17,10 +17,28 @@ public class ChilloutVrArgumentTests
     public void KeepsTheGamesOptionsAndDropsItsUrl()
     {
         var args = VideoId.BuildChilloutVrArgs(
-            ["--dump-json", "--impersonate=Safari-15.3", "--extractor-arg", "youtube:player_client=web", GameUrl],
+            ["--dump-json", "--impersonate=Safari-15.3", "--extractor-args", "youtube:player_client=web", GameUrl],
             GameUrl);
 
-        Assert.Equal(["--dump-json", "--impersonate=Safari-15.3", "--extractor-arg", "youtube:player_client=web"], args);
+        Assert.Equal(["--dump-json", "--impersonate", "Safari-15.3", "--extractor-args", "youtube:player_client=web"], args);
+    }
+
+    [Fact]
+    public void DropsOptionsThatRunCommands_AndTheirValues()
+    {
+        // Any local program can call the API with arguments of its choosing.
+        var args = VideoId.BuildChilloutVrArgs(
+            ["-j", "--exec", "calc.exe", "--exec=calc.exe", "--exec-before-download", "cmd /c x", "--netrc-cmd", "x", GameUrl],
+            GameUrl);
+
+        Assert.Equal(["-j"], args);
+    }
+
+    [Fact]
+    public void KeepsAValueThatLooksLikeAnOption_WithItsOption()
+    {
+        // yt-dlp takes the next argument as the value, so "--exec" here is only a format.
+        Assert.Equal(["-f", "--exec"], VideoId.BuildChilloutVrArgs(["-f", "--exec", GameUrl], GameUrl));
     }
 
     [Fact]
@@ -47,6 +65,60 @@ public class ChilloutVrArgumentTests
     {
         // yt-dlp with only a URL downloads the video; the game is waiting for JSON.
         Assert.Equal(["--dump-json"], VideoId.BuildChilloutVrArgs([GameUrl], GameUrl));
+    }
+
+    // ChilloutVR's download command, as its yt-dlp invocation builds it.
+    private const string GameCache = @"C:\Users\me\AppData\LocalLow\ChilloutVR\ChilloutVR\yt-dlp-cache";
+    private static readonly string[] DownloadArgs =
+    [
+        "-f", "bv*[height<=1080]+ba", "--merge-output-format", "mp4", "-P", GameCache,
+        "-o", "%(id)s.%(ext)s", "--restrict-filenames", "--force-overwrites",
+        "--ffmpeg-location", @"C:\Games\ChilloutVR\ChilloutVR_Data\ffmpeg.exe",
+        "--js-runtimes", @"deno:C:\Games\ChilloutVR\ChilloutVR_Data\js-runtime.exe", "--no-playlist", GameUrl,
+    ];
+
+    [Fact]
+    public void FindsTheDownloadFolder_OfADownload()
+    {
+        Assert.Equal(GameCache, VideoId.GetChilloutVrDownloadPath(DownloadArgs));
+    }
+
+    [Fact]
+    public void FindsNoDownloadFolder_WhenTheGameOnlyDescribes()
+    {
+        Assert.Null(VideoId.GetChilloutVrDownloadPath(["--no-playlist", "--dump-json", GameUrl]));
+        Assert.Null(VideoId.GetChilloutVrDownloadPath(["-j", "-P", GameCache, GameUrl]));
+    }
+
+    [Fact]
+    public void DownloadsToTheMappedFolderWithOurTools()
+    {
+        var args = VideoId.BuildChilloutVrArgs(DownloadArgs, GameUrl, "/home/me/pfx/yt-dlp-cache");
+
+        Assert.Equal(
+        [
+            "-f", "bv*[height<=1080]+ba", "--merge-output-format", "mp4", "-P", "/home/me/pfx/yt-dlp-cache",
+            "-o", "%(id)s.%(ext)s", "--restrict-filenames", "--force-overwrites", "--no-playlist",
+        ], args);
+    }
+
+    [Theory]
+    [InlineData("[youtube] x: Downloading\n[Merger] Merging formats into \"/c/yt-dlp-cache/x.mp4\"\nDeleting original file", "/c/yt-dlp-cache/x.mp4")]
+    [InlineData("[download] /c/yt-dlp-cache/x.mp4 has already been downloaded", "/c/yt-dlp-cache/x.mp4")]
+    [InlineData("[download] Destination: /c/yt-dlp-cache/x.mp4", null)]
+    public void FindsTheFileADownloadEndedIn(string output, string? file)
+    {
+        Assert.Equal(file, VideoId.FindDownloadedFile(output));
+    }
+
+    [Fact]
+    public void ReportsACachedFileTheWayYtdlpDoes()
+    {
+        // ChilloutVR reads the path with \[download\] (?'path'.*?) has already been downloaded
+        var download = new VideoId.ChilloutVrDownload(GameCache + @"\", "/host");
+
+        Assert.Equal($@"[download] {GameCache}\dQw4w9WgXcQ.mp4 has already been downloaded",
+            download.AlreadyDownloadedLine("dQw4w9WgXcQ.mp4"));
     }
 }
 
@@ -116,5 +188,30 @@ public class YtdlpStubDetectionTests
     {
         var gameYtdlp = Encoding.ASCII.GetBytes("MZ yt-dlp python bundle VRCVideoCacher");
         Assert.False(YtdlpStub.IsStub(gameYtdlp));
+    }
+}
+
+// Under Proton, ChilloutVR names its download folder by a Windows path inside the game's prefix;
+// the application, a Linux program, has to write there and report the game's path back.
+public class ProtonPathTests
+{
+    private const string Prefix = "/home/me/.steam/steam/steamapps/compatdata/661130";
+
+    [Theory]
+    [InlineData(@"C:\users\steamuser\AppData\LocalLow\ChilloutVR\ChilloutVR\yt-dlp-cache",
+        Prefix + "/pfx/drive_c/users/steamuser/AppData/LocalLow/ChilloutVR/ChilloutVR/yt-dlp-cache")]
+    [InlineData(@"c:/users/steamuser/x", Prefix + "/pfx/drive_c/users/steamuser/x")]
+    [InlineData(@"Z:\home\me\videos", "/home/me/videos")]
+    [InlineData(@"D:\games", null)]
+    [InlineData(@"yt-dlp-cache", null)]
+    public void MapsTheGamesPathIntoThePrefix(string gamePath, string? hostPath)
+    {
+        Assert.Equal(hostPath, FileTools.MapProtonPath(gamePath, () => Prefix + "/"));
+    }
+
+    [Fact]
+    public void MapsNoDriveC_WithoutAPrefix()
+    {
+        Assert.Null(FileTools.MapProtonPath(@"C:\users\x", () => null));
     }
 }

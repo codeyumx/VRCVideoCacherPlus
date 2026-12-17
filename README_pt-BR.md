@@ -95,7 +95,7 @@ Você pode deixar comentários e feedback geral aqui: [Feedback](https://tally.s
 
 ### Como funciona?
 
-Ele substitui o yt-dlp.exe do VRChat pelo nosso próprio stub yt-dlp; isso é substituído na inicialização do aplicativo e restaurado ao sair. Com **Patch para ChilloutVR** ativado, ele faz o mesmo com o yt-dlp.exe do ChilloutVR em `ChilloutVR_Data`.
+Ele substitui o yt-dlp.exe do VRChat pelo nosso próprio stub yt-dlp; isso é substituído na inicialização do aplicativo e restaurado ao sair. Com **Patch para ChilloutVR** ativado, ele faz o mesmo com o youtube-dl.exe do ChilloutVR em `ChilloutVR_Data`.
 
 Instalação automática de codecs ausentes: [VP9](https://apps.microsoft.com/detail/9n4d0msmp0pt) | [AV1](https://apps.microsoft.com/detail/9mvzqvxjbq9v) | [AC-3](https://apps.microsoft.com/detail/9nvjqjbdkn97)
 
@@ -125,9 +125,9 @@ O YouTube verifica a hora do sistema. Correção: Sincronize a hora do sistema. 
 - Se você usa o VRCX, exclua o atalho de inicialização "VRCVideoCacher" de `%AppData%\VRCX\startup`
 - Exclua a configuração e o cache de `%AppData%\VRCVideoCacher`
 - Exclua o "yt-dlp.exe" de `%AppData%\..\LocalLow\VRChat\VRChat\Tools`. Reinicie o VRChat.
-- Se você ativou **Patch para ChilloutVR**: exclua o "yt-dlp.exe" de `ChilloutVR_Data` na pasta de instalação do ChilloutVR (Steam → ChilloutVR → Gerenciar → Explorar arquivos locais). Reinicie o ChilloutVR; ele baixa o yt-dlp de novo quando você faz login.
+- Se você ativou **Patch para ChilloutVR**: exclua o "youtube-dl.exe" de `ChilloutVR_Data` na pasta de instalação do ChilloutVR (Steam → ChilloutVR → Gerenciar → Explorar arquivos locais). Reinicie o ChilloutVR; ele baixa o yt-dlp de novo quando você faz login.
 
 **Linux:**
 - Exclua a configuração e o cache de `~/.config/VRCVideoCacher`
 - O VRChat roda sob o Proton, então exclua o "yt-dlp.exe" do prefixo compat do Steam: `~/.steam/steam/steamapps/compatdata/438100/pfx/drive_c/users/steamuser/AppData/LocalLow/VRChat/VRChat/Tools`. Reinicie o VRChat.
-- Se você ativou **Patch para ChilloutVR**: exclua o "yt-dlp.exe" de `steamapps/common/ChilloutVR/ChilloutVR_Data` na sua biblioteca Steam (ex.: `~/.steam/steam/steamapps/common/ChilloutVR/ChilloutVR_Data`). Reinicie o ChilloutVR; ele baixa o yt-dlp de novo quando você faz login.
+- Se você ativou **Patch para ChilloutVR**: exclua o "youtube-dl.exe" de `steamapps/common/ChilloutVR/ChilloutVR_Data` na sua biblioteca Steam (ex.: `~/.steam/steam/steamapps/common/ChilloutVR/ChilloutVR_Data`). Reinicie o ChilloutVR; ele baixa o yt-dlp de novo quando você faz login.

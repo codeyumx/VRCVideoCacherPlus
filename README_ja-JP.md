@@ -95,7 +95,7 @@ Steam アプリの統合はまだ未対応です。SteamVR 統合はテスト済
 
 ### どのように動作しますか？
 
-VRChat の yt-dlp.exe を独自のスタブ yt-dlp に置き換えます。これはアプリ起動時に置き換えられ、終了時に復元されます。 **ChilloutVR をパッチ** がオンの場合は、`ChilloutVR_Data` にある ChilloutVR の yt-dlp.exe も同じように扱います。
+VRChat の yt-dlp.exe を独自のスタブ yt-dlp に置き換えます。これはアプリ起動時に置き換えられ、終了時に復元されます。 **ChilloutVR をパッチ** がオンの場合は、`ChilloutVR_Data` にある ChilloutVR の youtube-dl.exe も同じように扱います。
 
 不足しているコーデックの自動インストール: [VP9](https://apps.microsoft.com/detail/9n4d0msmp0pt) | [AV1](https://apps.microsoft.com/detail/9mvzqvxjbq9v) | [AC-3](https://apps.microsoft.com/detail/9nvjqjbdkn97)
 
@@ -125,9 +125,9 @@ YouTube はシステム時刻をチェックします。修正方法: システ�
 - VRCX を使用している場合は、`%AppData%\VRCX\startup` からスタートアップショートカット「VRCVideoCacher」を削除します
 - `%AppData%\VRCVideoCacher` から設定とキャッシュを削除します
 - `%AppData%\..\LocalLow\VRChat\VRChat\Tools` から「yt-dlp.exe」を削除します。VRChat を再起動します。
-- **ChilloutVR をパッチ** をオンにしていた場合: ChilloutVR のインストールフォルダー（Steam → ChilloutVR → 管理 → ローカルファイルを閲覧）の `ChilloutVR_Data` から「yt-dlp.exe」を削除します。ChilloutVR を再起動すると、ログイン時に yt-dlp が再ダウンロードされます。
+- **ChilloutVR をパッチ** をオンにしていた場合: ChilloutVR のインストールフォルダー（Steam → ChilloutVR → 管理 → ローカルファイルを閲覧）の `ChilloutVR_Data` から「youtube-dl.exe」を削除します。ChilloutVR を再起動すると、ログイン時に yt-dlp が再ダウンロードされます。
 
 **Linux:**
 - `~/.config/VRCVideoCacher` から設定とキャッシュを削除します
 - VRChat は Proton 上で動作するため、Steam の compat プレフィックスから「yt-dlp.exe」を削除します: `~/.steam/steam/steamapps/compatdata/438100/pfx/drive_c/users/steamuser/AppData/LocalLow/VRChat/VRChat/Tools`。VRChat を再起動します。
-- **ChilloutVR をパッチ** をオンにしていた場合: Steam ライブラリの `steamapps/common/ChilloutVR/ChilloutVR_Data`（例: `~/.steam/steam/steamapps/common/ChilloutVR/ChilloutVR_Data`）から「yt-dlp.exe」を削除します。ChilloutVR を再起動すると、ログイン時に yt-dlp が再ダウンロードされます。
+- **ChilloutVR をパッチ** をオンにしていた場合: Steam ライブラリの `steamapps/common/ChilloutVR/ChilloutVR_Data`（例: `~/.steam/steam/steamapps/common/ChilloutVR/ChilloutVR_Data`）から「youtube-dl.exe」を削除します。ChilloutVR を再起動すると、ログイン時に yt-dlp が再ダウンロードされます。

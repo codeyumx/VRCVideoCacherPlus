@@ -262,7 +262,7 @@ internal sealed class Program
         Log.Logger = loggerConfiguration.CreateLogger();
         Logger = Log.ForContext("SourceContext", "Core");
 
-        Logger.Information("VRCVideoCacher version {Version} created by {Elly}, {Natsumi}, {Haxy}, {Hauskaz}, {DubyaDude}", Version, Creator_Elly, Creator_Natsumi, Creator_Haxy, Creator_Hauskaz, Creator_DubyaDude);
+        Logger.Information("VRCVideoCacherPlus version {Version} by codeyumx", Version);
     }
 
     private static async Task InitVrcVideoCacher()

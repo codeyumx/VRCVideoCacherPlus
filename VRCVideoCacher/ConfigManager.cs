@@ -212,7 +212,7 @@ public class ConfigModel
     public string ResonitePath = "";
     public bool PatchVrChat = true;
     public bool PatchChilloutVr = false;
-    // ChilloutVR's yt-dlp.exe; empty uses ChilloutVR_Data in its Steam install folder.
+    // ChilloutVR's yt-dlp (youtube-dl.exe); empty uses ChilloutVR_Data in its Steam install folder.
     public string ChilloutVrYtdlpPath = "";
 
     // Video Cacher

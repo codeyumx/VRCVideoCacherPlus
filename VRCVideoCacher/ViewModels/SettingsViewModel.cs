@@ -448,7 +448,7 @@ public partial class SettingsViewModel : ViewModelBase
     [RelayCommand]
     private async Task BrowseChilloutVrYtdlp()
     {
-        if (PickExecutable != null && await PickExecutable("ChilloutVR yt-dlp.exe") is { Length: > 0 } path)
+        if (PickExecutable != null && await PickExecutable("ChilloutVR youtube-dl.exe") is { Length: > 0 } path)
             ChilloutVrYtdlpPath = path;
     }
 

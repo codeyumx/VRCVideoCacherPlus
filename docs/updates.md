@@ -28,6 +28,25 @@ bottom as tags only. The fork's own releases start at `2026.6.17`.
 
 ## Unreleased
 
+## [2026.12.16-rc3] — 2026-12-17
+
+Pre-release on top of `2026.12.16-rc2`.
+
+- **Fixed: Patch ChilloutVR did nothing.** ChilloutVR runs `ChilloutVR_Data/youtube-dl.exe`, not
+  `yt-dlp.exe`, so the stub was never called. The default location is now `youtube-dl.exe`. The
+  stub older builds left at `ChilloutVR_Data/yt-dlp.exe` is removed on start; only a file that
+  is the app's own stub is ever deleted.
+- **ChilloutVR downloads go through the app.** Besides resolving with JSON, ChilloutVR downloads
+  videos into its own `yt-dlp-cache` and plays the file. A cached video is now copied there, and
+  any other video is downloaded with ChilloutVR's own options through the app's yt-dlp (cookies,
+  Deno, FFmpeg) and then cached from that download instead of a second one.
+- **ChilloutVR's yt-dlp stays patched** when the game downloads an update of it while the app runs.
+- **Restoring without a backup** removes the stub, so the game downloads its own yt-dlp again.
+- **Only ChilloutVR's known yt-dlp options are passed on**; others (such as `--exec`) are dropped
+  and logged.
+- **The stub waits up to 30 minutes** for the app, so a long download no longer times out.
+- The startup log names VRCVideoCacherPlus.
+
 ## [2026.12.16] — 2026-12-16
 
 Release on top of `2026.11.3`.

@@ -95,7 +95,7 @@ Kódra vonatkozó visszajelzéshez, funkcióötletekhez és hibákhoz nyiss GitH
 
 ### Hogyan működik?
 
-Lecseréli a VRChat yt-dlp.exe fájlját a saját stub yt-dlp-nkre; ez az alkalmazás indításakor cserélődik le, és kilépéskor áll vissza. Ha a **ChilloutVR Javítás** be van kapcsolva, ugyanezt teszi a ChilloutVR `ChilloutVR_Data` mappájában lévő yt-dlp.exe fájljával is.
+Lecseréli a VRChat yt-dlp.exe fájlját a saját stub yt-dlp-nkre; ez az alkalmazás indításakor cserélődik le, és kilépéskor áll vissza. Ha a **ChilloutVR Javítás** be van kapcsolva, ugyanezt teszi a ChilloutVR `ChilloutVR_Data` mappájában lévő youtube-dl.exe fájljával is.
 
 Hiányzó kodekek automatikus telepítése: [VP9](https://apps.microsoft.com/detail/9n4d0msmp0pt) | [AV1](https://apps.microsoft.com/detail/9mvzqvxjbq9v) | [AC-3](https://apps.microsoft.com/detail/9nvjqjbdkn97)
 
@@ -125,9 +125,9 @@ A YouTube ellenőrzi a rendszeridőt. Javítás: Szinkronizáld a rendszeridőt.
 - Ha használod a VRCX-et, töröld a „VRCVideoCacher” indítási parancsikont a `%AppData%\VRCX\startup` mappából
 - Töröld a konfigurációt és a gyorsítótárat a `%AppData%\VRCVideoCacher` mappából
 - Töröld a „yt-dlp.exe” fájlt a `%AppData%\..\LocalLow\VRChat\VRChat\Tools` mappából. Indítsd újra a VRChatet.
-- Ha bekapcsoltad a **ChilloutVR Javítás** opciót: töröld a „yt-dlp.exe” fájlt a ChilloutVR telepítési mappájának `ChilloutVR_Data` almappájából (Steam → ChilloutVR → Kezelés → Helyi fájlok tallózása). Indítsd újra a ChilloutVR-t; bejelentkezéskor újra letölti a yt-dlp-t.
+- Ha bekapcsoltad a **ChilloutVR Javítás** opciót: töröld a „youtube-dl.exe” fájlt a ChilloutVR telepítési mappájának `ChilloutVR_Data` almappájából (Steam → ChilloutVR → Kezelés → Helyi fájlok tallózása). Indítsd újra a ChilloutVR-t; bejelentkezéskor újra letölti a yt-dlp-t.
 
 **Linux:**
 - Töröld a konfigurációt és a gyorsítótárat a `~/.config/VRCVideoCacher` mappából
 - A VRChat Proton alatt fut, ezért töröld a „yt-dlp.exe” fájlt a Steam compat prefixből: `~/.steam/steam/steamapps/compatdata/438100/pfx/drive_c/users/steamuser/AppData/LocalLow/VRChat/VRChat/Tools`. Indítsd újra a VRChatet.
-- Ha bekapcsoltad a **ChilloutVR Javítás** opciót: töröld a „yt-dlp.exe” fájlt a Steam-könyvtárad `steamapps/common/ChilloutVR/ChilloutVR_Data` mappájából (pl. `~/.steam/steam/steamapps/common/ChilloutVR/ChilloutVR_Data`). Indítsd újra a ChilloutVR-t; bejelentkezéskor újra letölti a yt-dlp-t.
+- Ha bekapcsoltad a **ChilloutVR Javítás** opciót: töröld a „youtube-dl.exe” fájlt a Steam-könyvtárad `steamapps/common/ChilloutVR/ChilloutVR_Data` mappájából (pl. `~/.steam/steam/steamapps/common/ChilloutVR/ChilloutVR_Data`). Indítsd újra a ChilloutVR-t; bejelentkezéskor újra letölti a yt-dlp-t.

@@ -95,7 +95,7 @@ Steam 앱 통합은 아직 지원되지 않습니다. SteamVR 통합은 테스�
 
 ### 어떻게 작동하나요?
 
-VRChat의 yt-dlp.exe를 자체 스텁 yt-dlp로 교체합니다. 이는 앱 시작 시 교체되고 종료 시 복원됩니다. **ChilloutVR 패치**가 켜져 있으면 `ChilloutVR_Data`에 있는 ChilloutVR의 yt-dlp.exe도 같은 방식으로 처리합니다.
+VRChat의 yt-dlp.exe를 자체 스텁 yt-dlp로 교체합니다. 이는 앱 시작 시 교체되고 종료 시 복원됩니다. **ChilloutVR 패치**가 켜져 있으면 `ChilloutVR_Data`에 있는 ChilloutVR의 youtube-dl.exe도 같은 방식으로 처리합니다.
 
 누락된 코덱 자동 설치: [VP9](https://apps.microsoft.com/detail/9n4d0msmp0pt) | [AV1](https://apps.microsoft.com/detail/9mvzqvxjbq9v) | [AC-3](https://apps.microsoft.com/detail/9nvjqjbdkn97)
 
@@ -125,9 +125,9 @@ YouTube는 시스템 시간을 확인합니다. 해결 방법: 시스템 시간�
 - VRCX를 사용하는 경우 `%AppData%\VRCX\startup`에서 시작 바로 가기 "VRCVideoCacher"를 삭제하세요
 - `%AppData%\VRCVideoCacher`에서 설정과 캐시를 삭제하세요
 - `%AppData%\..\LocalLow\VRChat\VRChat\Tools`에서 "yt-dlp.exe"를 삭제하세요. VRChat을 다시 시작하세요.
-- **ChilloutVR 패치**를 켰었다면: ChilloutVR 설치 폴더(Steam → ChilloutVR → 관리 → 로컬 파일 보기)의 `ChilloutVR_Data`에서 "yt-dlp.exe"를 삭제하세요. ChilloutVR을 다시 시작하면 로그인할 때 yt-dlp를 다시 다운로드합니다.
+- **ChilloutVR 패치**를 켰었다면: ChilloutVR 설치 폴더(Steam → ChilloutVR → 관리 → 로컬 파일 보기)의 `ChilloutVR_Data`에서 "youtube-dl.exe"를 삭제하세요. ChilloutVR을 다시 시작하면 로그인할 때 yt-dlp를 다시 다운로드합니다.
 
 **Linux:**
 - `~/.config/VRCVideoCacher`에서 설정과 캐시를 삭제하세요
 - VRChat은 Proton에서 실행되므로 Steam compat 프리픽스에서 "yt-dlp.exe"를 삭제하세요: `~/.steam/steam/steamapps/compatdata/438100/pfx/drive_c/users/steamuser/AppData/LocalLow/VRChat/VRChat/Tools`. VRChat을 다시 시작하세요.
-- **ChilloutVR 패치**를 켰었다면: Steam 라이브러리의 `steamapps/common/ChilloutVR/ChilloutVR_Data`(예: `~/.steam/steam/steamapps/common/ChilloutVR/ChilloutVR_Data`)에서 "yt-dlp.exe"를 삭제하세요. ChilloutVR을 다시 시작하면 로그인할 때 yt-dlp를 다시 다운로드합니다.
+- **ChilloutVR 패치**를 켰었다면: Steam 라이브러리의 `steamapps/common/ChilloutVR/ChilloutVR_Data`(예: `~/.steam/steam/steamapps/common/ChilloutVR/ChilloutVR_Data`)에서 "youtube-dl.exe"를 삭제하세요. ChilloutVR을 다시 시작하면 로그인할 때 yt-dlp를 다시 다운로드합니다.

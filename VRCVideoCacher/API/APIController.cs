@@ -298,7 +298,20 @@ public class ApiController : WebApiController
 
         Log.Information("Request URL: {URL}", requestUrl);
 
-
+        // ChilloutVR either resolves a video (--dump-json) or downloads it into its own cache
+        // folder (-P) and plays the file yt-dlp reports.
+        VideoId.ChilloutVrDownload? chilloutVrDownload = null;
+        if (isChilloutVr && VideoId.GetChilloutVrDownloadPath(chilloutVrArgs) is { } gameDownloadPath)
+        {
+            if (FileTools.ToChilloutVrHostPath(gameDownloadPath) is not { } hostDownloadPath)
+            {
+                Log.Warning("Cannot map ChilloutVR's download folder {Path} to this machine.", gameDownloadPath);
+                HttpContext.Response.StatusCode = 500;
+                await HttpContext.SendStringAsync($"Cannot map download folder {gameDownloadPath}", "text/plain", Encoding.UTF8);
+                return;
+            }
+            chilloutVrDownload = new VideoId.ChilloutVrDownload(gameDownloadPath, hostDownloadPath);
+        }
 
         // Evaluate URL against Rules Engine
         var evalResult = RuleEngine.EvaluateUrl(requestUrl);
@@ -318,7 +331,7 @@ public class ApiController : WebApiController
                     ActiveStreamTracker.AssociateUrlInfo(evalResult.FinalUrl, requestUrl, requestUrl, null, null);
                     if (isChilloutVr)
                     {
-                        await SendChilloutVrJsonAsync(chilloutVrArgs, requestUrl, evalResult.FinalUrl);
+                        await SendChilloutVrAsync(chilloutVrArgs, requestUrl, evalResult.FinalUrl, chilloutVrDownload);
                         return;
                     }
                     Log.Information("URL set to Direct (bypass caching) by rule '{RuleName}': {URL}", evalResult.MatchedRule.Name, evalResult.FinalUrl);
@@ -329,7 +342,7 @@ public class ApiController : WebApiController
                     ActiveStreamTracker.AssociateUrlInfo(evalResult.RedirectUrl, requestUrl, requestUrl, null, null);
                     if (isChilloutVr)
                     {
-                        await SendChilloutVrJsonAsync(chilloutVrArgs, requestUrl, evalResult.RedirectUrl);
+                        await SendChilloutVrAsync(chilloutVrArgs, requestUrl, evalResult.RedirectUrl, chilloutVrDownload);
                         return;
                     }
                     Log.Information("URL redirected by rule '{RuleName}' to: {RedirectUrl}", evalResult.MatchedRule.Name, evalResult.RedirectUrl);
@@ -350,9 +363,9 @@ public class ApiController : WebApiController
         if (videoInfo == null)
         {
             Log.Information("Failed to get Video Info for URL: {URL}", requestUrl);
-            // An empty reply lets VRChat play the URL itself; ChilloutVR needs the JSON.
+            // An empty reply lets VRChat play the URL itself; ChilloutVR needs yt-dlp's output.
             if (isChilloutVr)
-                await SendChilloutVrJsonAsync(chilloutVrArgs, requestUrl, requestUrl);
+                await SendChilloutVrAsync(chilloutVrArgs, requestUrl, requestUrl, chilloutVrDownload);
             return;
         }
         DatabaseManager.AddPlayHistory(videoInfo);
@@ -367,7 +380,7 @@ public class ApiController : WebApiController
 
         if (isChilloutVr)
         {
-            await RespondToChilloutVrAsync(videoInfo, evalResult, chilloutVrArgs, requestUrl, dbCache);
+            await RespondToChilloutVrAsync(videoInfo, evalResult, chilloutVrArgs, requestUrl, chilloutVrDownload, dbCache);
             return;
         }
 
@@ -481,16 +494,18 @@ public class ApiController : WebApiController
     }
 
     /// <summary>
-    /// ChilloutVR reads yt-dlp's JSON rather than a bare URL. A cached video is described by
-    /// running ChilloutVR's yt-dlp arguments on the cache file's URL, which yields the JSON
-    /// yt-dlp gives for any direct video link; anything else gets ChilloutVR's own request,
-    /// and is then queued for caching like a VRChat play.
+    /// ChilloutVR reads yt-dlp's output rather than a bare URL. A cached video is described
+    /// by running ChilloutVR's yt-dlp arguments on the cache file's URL, which yields the JSON
+    /// yt-dlp gives for any direct video link, or, when ChilloutVR downloads, copied into its
+    /// download folder and reported the way yt-dlp reports a file already there. Anything else
+    /// gets ChilloutVR's own request, and is then queued for caching like a VRChat play.
     /// </summary>
     private async Task RespondToChilloutVrAsync(VideoInfo videoInfo, RuleEvaluationResult evalResult,
-        IReadOnlyList<string> gameArgs, string gameUrl, VideoInfoCache? dbCache)
+        IReadOnlyList<string> gameArgs, string gameUrl, VideoId.ChilloutVrDownload? download, VideoInfoCache? dbCache)
     {
-        // ChilloutVR plays through AVPro, like VRChat's AVPro players: either cache format will do.
-        var (isCached, filePath, fileName) = GetCachedFile(videoInfo.VideoId, avPro: true);
+        // A download must be the mp4 ChilloutVR asks for (--merge-output-format mp4). A
+        // description plays through AVPro, like VRChat's AVPro players: either format will do.
+        var (isCached, filePath, fileName) = GetCachedFile(videoInfo.VideoId, avPro: download == null);
         if (isCached)
         {
             try { File.SetLastWriteTimeUtc(filePath, DateTime.UtcNow); }
@@ -498,39 +513,109 @@ public class ApiController : WebApiController
             DatabaseManager.UpdateVideoWatchStats(videoInfo.VideoId);
             var cachedUrl = $"{ConfigManager.Config.YtdlpWebServerUrl}/{fileName}";
             ActiveStreamTracker.AssociateUrlInfo(cachedUrl, videoInfo.VideoUrl, dbCache?.Title ?? videoInfo.VideoUrl, videoInfo.VideoId, dbCache?.Duration);
-            Log.Information("Responding to ChilloutVR with Cached URL: {URL}", cachedUrl);
-            var file = await MediaProbe.ProbeAsync(filePath);
-            if (await SendChilloutVrJsonAsync(gameArgs, gameUrl, cachedUrl, reportFailure: false,
-                    json => VideoId.EnrichCachedVideoJson(json, dbCache?.Title, dbCache?.Author, dbCache?.Duration, file)))
-                return;
-            Log.Warning("yt-dlp could not describe the cached file; resolving {URL} instead.", videoInfo.VideoUrl);
+            if (download != null)
+            {
+                if (await CopyIntoChilloutVrAsync(filePath, fileName, download))
+                {
+                    Log.Information("Gave ChilloutVR the cached file {File}.", fileName);
+                    await HttpContext.SendStringAsync(download.AlreadyDownloadedLine(fileName), "text/plain", Encoding.UTF8);
+                    return;
+                }
+                Log.Warning("Could not copy the cached file for ChilloutVR; downloading {URL} instead.", videoInfo.VideoUrl);
+            }
+            else
+            {
+                Log.Information("Responding to ChilloutVR with Cached URL: {URL}", cachedUrl);
+                var file = await MediaProbe.ProbeAsync(filePath);
+                if ((await SendChilloutVrAsync(gameArgs, gameUrl, cachedUrl, null, reportFailure: false,
+                        json => VideoId.EnrichCachedVideoJson(json, dbCache?.Title, dbCache?.Author, dbCache?.Duration, file))).Sent)
+                    return;
+                Log.Warning("yt-dlp could not describe the cached file; resolving {URL} instead.", videoInfo.VideoUrl);
+            }
         }
 
         var cachedDuration = dbCache?.Duration;
         ActiveStreamTracker.AssociateUrlInfo(videoInfo.VideoUrl, videoInfo.VideoUrl, dbCache?.Title ?? videoInfo.VideoUrl, videoInfo.VideoId, cachedDuration);
-        if (!await SendChilloutVrJsonAsync(gameArgs, gameUrl, videoInfo.VideoUrl) || isCached)
+        var (sent, downloadedFile) = await SendChilloutVrAsync(gameArgs, gameUrl, videoInfo.VideoUrl, download);
+        if (!sent || isCached)
             return;
 
         // Same cache gates as a VRChat play: no ID to cache under, cache-only mode, and HLS,
         // whose cacheability needs the manifest probe the VRChat path runs.
         if (string.IsNullOrEmpty(videoInfo.VideoId) || ConfigManager.Config.CacheOnly || videoInfo.UrlType == UrlType.Hls)
             return;
+        // The game has just downloaded the video through our yt-dlp: cache that file rather
+        // than download it again. The queue is the fallback, and skips a video now cached.
+        // Off the request, so the game is not kept waiting for the copy.
+        if (downloadedFile != null && videoInfo.UrlType == UrlType.YouTube &&
+            videoInfo.VideoId != YouTubeIntegration.LiveVideoId && evalResult.MatchedRule?.Cache == true)
+        {
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await VideoDownloader.TryImportDownloadAsync(videoInfo.VideoId, downloadedFile);
+                    TrackAndQueueDownload(videoInfo, evalResult, avPro: false, cachedDuration);
+                }
+                catch (Exception ex)
+                {
+                    Log.Warning("Caching {VideoId} after ChilloutVR's download failed: {Error}", videoInfo.VideoId, ex.Message);
+                }
+            });
+            return;
+        }
         TrackAndQueueDownload(videoInfo, evalResult, avPro: false, cachedDuration);
     }
 
     /// <summary>
-    /// Sends ChilloutVR the JSON yt-dlp produces for <paramref name="url"/> with ChilloutVR's
-    /// arguments. A failure is sent back as an error, which the stub reports to ChilloutVR,
-    /// unless <paramref name="reportFailure"/> is false so the caller can try another URL.
+    /// Copies a cached file into ChilloutVR's download folder. The copy goes to a temporary
+    /// name first, so the game never sees a partial file under the real one, and on failure
+    /// only that temporary file, which this method created, is removed.
     /// </summary>
-    private async Task<bool> SendChilloutVrJsonAsync(IReadOnlyList<string> gameArgs, string gameUrl, string url,
-        bool reportFailure = true, Func<string, string>? transform = null)
+    private static async Task<bool> CopyIntoChilloutVrAsync(string filePath, string fileName, VideoId.ChilloutVrDownload download)
     {
-        var (output, error, exitCode) = await VideoId.RunForChilloutVrAsync(gameArgs, gameUrl, url);
+        var target = Path.Join(download.HostPath, fileName);
+        var partial = $"{target}.vrcvideocacher.part";
+        try
+        {
+            // Already handed over on an earlier play. Replacing it would fail anyway while the
+            // game still has it open, which a replay of the same video does.
+            if (File.Exists(target) && new FileInfo(target).Length == new FileInfo(filePath).Length)
+                return true;
+            Directory.CreateDirectory(download.HostPath);
+            await using (var source = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            await using (var destination = new FileStream(partial, FileMode.Create, FileAccess.Write))
+                await source.CopyToAsync(destination);
+            // ChilloutVR asks yt-dlp to --force-overwrites its own copy of this video.
+            File.Move(partial, target, overwrite: true);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log.Warning("Copying {File} to {Folder} failed: {Error}", fileName, download.HostPath, ex.Message);
+            try { File.Delete(partial); }
+            catch (Exception deleteEx) { Log.Debug("Could not remove {File}: {Err}", partial, deleteEx.Message); }
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Sends ChilloutVR what yt-dlp prints for <paramref name="url"/> with ChilloutVR's
+    /// arguments: the JSON, or for a <paramref name="download"/> the downloaded file's path. A
+    /// failure is sent back as an error, which the stub reports to ChilloutVR, unless
+    /// <paramref name="reportFailure"/> is false so the caller can try another URL. For a
+    /// download, DownloadedFile is the file it ended in, on this machine.
+    /// </summary>
+    private async Task<(bool Sent, string? DownloadedFile)> SendChilloutVrAsync(IReadOnlyList<string> gameArgs,
+        string gameUrl, string url, VideoId.ChilloutVrDownload? download, bool reportFailure = true,
+        Func<string, string>? transform = null)
+    {
+        var (output, error, exitCode, downloadedFile) = await VideoId.RunForChilloutVrAsync(gameArgs, gameUrl, url, download);
         if (exitCode == 0 && !string.IsNullOrEmpty(output))
         {
-            await HttpContext.SendStringAsync(transform?.Invoke(output) ?? output, "application/json", Encoding.UTF8);
-            return true;
+            await HttpContext.SendStringAsync(transform?.Invoke(output) ?? output,
+                download == null ? "application/json" : "text/plain", Encoding.UTF8);
+            return (true, downloadedFile);
         }
 
         Log.Warning("yt-dlp failed for ChilloutVR on {URL}: {Error}", url, error.Trim());
@@ -539,7 +624,7 @@ public class ApiController : WebApiController
             HttpContext.Response.StatusCode = 500;
             await HttpContext.SendStringAsync(error, "text/plain", Encoding.UTF8);
         }
-        return false;
+        return (false, null);
     }
 
     /// <summary>
