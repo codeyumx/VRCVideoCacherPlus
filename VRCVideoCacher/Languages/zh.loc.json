@@ -249,5 +249,9 @@
   "SeverUnsupported": "此平台无法关闭 VRChat 的直连。",
   "SeverFailed": "关闭连接失败。详情请查看日志。",
   "SeverNothingToDo": "没有可停止的内容。",
-  "AddressCopied": "地址已复制到剪贴板。"
+  "AddressCopied": "地址已复制到剪贴板。",
+  "FilterConnectionsWatermark": "筛选连接...",
+  "SeverAll": "全部断开",
+  "NoConnectionsFound": "未找到连接",
+  "NoConnectionsVrChatOnly": "VRChat 当前没有打开的网络连接。此标签页仅适用于 VRChat。"
 }

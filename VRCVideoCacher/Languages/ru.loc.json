@@ -249,5 +249,9 @@
   "SeverUnsupported": "На этой платформе нельзя закрыть прямые соединения VRChat.",
   "SeverFailed": "Не удалось закрыть соединения. Подробности в журнале.",
   "SeverNothingToDo": "Нечего останавливать.",
-  "AddressCopied": "Адрес скопирован в буфер обмена."
+  "AddressCopied": "Адрес скопирован в буфер обмена.",
+  "FilterConnectionsWatermark": "Фильтр соединений...",
+  "SeverAll": "Разорвать все",
+  "NoConnectionsFound": "Соединения не найдены",
+  "NoConnectionsVrChatOnly": "Сейчас у VRChat нет открытых сетевых соединений. Эта вкладка только для VRChat."
 }

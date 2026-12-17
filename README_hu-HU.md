@@ -72,7 +72,7 @@ A befejezett HLS streaming lejátszási listák (`.m3u8` és mpegts változatok,
 
 #### ChilloutVR-támogatás
 
-Kapcsold be a **ChilloutVR Javítás** opciót a **Beállítások → Játék Javítások** alatt, és a ChilloutVR videólejátszói is az alkalmazáson keresztül mennek: a gyorsítótárazott videók lemezről játszódnak le, a YouTube pedig megkapja a sütijeidet. Az alkalmazás a Steam-könyvtárad `steamapps\common\ChilloutVR\ChilloutVR_Data` mappájában keresi a ChilloutVR yt-dlp-jét; ha máshol van, válaszd ki a **Tallózás...** gombbal. A ChilloutVR-támogatás új, és játékban még nincs teljesen kipróbálva, ezért a hibákat kérjük, jelezd egy GitHub issue-ban.
+Kapcsold be a **ChilloutVR Javítás** opciót a **Beállítások → Játék Javítások** alatt, és a ChilloutVR videólejátszói is az alkalmazáson keresztül mennek: a gyorsítótárazott videók lemezről játszódnak le, a YouTube pedig megkapja a sütijeidet. Az alkalmazás a Steam-könyvtárad `steamapps\common\ChilloutVR\ChilloutVR_Data` mappájában keresi a ChilloutVR yt-dlp-jét; ha máshol van, válaszd ki a **Tallózás...** gombbal. A ChilloutVR-támogatás új: az alapokat (gyorsítótárazás, gyorsítótárazott videók lejátszása, Most játszott) játékban kipróbáltuk, minden más hibát kérjük, jelezz egy GitHub issue-ban.
 
 #### Buildek
 ##### Windows

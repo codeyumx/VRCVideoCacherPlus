@@ -249,5 +249,9 @@
   "SeverUnsupported": "Questa piattaforma non permette di chiudere le connessioni dirette di VRChat.",
   "SeverFailed": "Impossibile chiudere le connessioni. Consulta il log.",
   "SeverNothingToDo": "Niente da interrompere.",
-  "AddressCopied": "Indirizzo copiato negli appunti."
+  "AddressCopied": "Indirizzo copiato negli appunti.",
+  "FilterConnectionsWatermark": "Filtra connessioni...",
+  "SeverAll": "Interrompi tutte",
+  "NoConnectionsFound": "Nessuna connessione trovata",
+  "NoConnectionsVrChatOnly": "VRChat non ha connessioni di rete aperte al momento. Questa scheda riguarda solo VRChat."
 }

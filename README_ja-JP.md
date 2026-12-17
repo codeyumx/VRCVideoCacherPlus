@@ -72,7 +72,7 @@ VRChat がストリーミング動画を再生しているときに、キャッ�
 
 #### ChilloutVR 対応
 
-**設定 → ゲームをパッチ** で **ChilloutVR をパッチ** をオンにすると、ChilloutVR の動画プレイヤーもこのアプリを経由します。キャッシュ済みの動画はディスクから再生され、YouTube にはあなたの Cookie が渡されます。アプリは Steam ライブラリの `steamapps\common\ChilloutVR\ChilloutVR_Data` から ChilloutVR の yt-dlp を探します。別の場所にある場合は **参照...** で選んでください。ChilloutVR 対応は新しく、ゲーム内での十分なテストはまだです。問題があれば GitHub の Issue で報告してください。
+**設定 → ゲームをパッチ** で **ChilloutVR をパッチ** をオンにすると、ChilloutVR の動画プレイヤーもこのアプリを経由します。キャッシュ済みの動画はディスクから再生され、YouTube にはあなたの Cookie が渡されます。アプリは Steam ライブラリの `steamapps\common\ChilloutVR\ChilloutVR_Data` から ChilloutVR の yt-dlp を探します。別の場所にある場合は **参照...** で選んでください。ChilloutVR 対応は新しい機能です。基本機能（キャッシュ、キャッシュ済み動画の再生、再生中）はゲーム内でテスト済みです。それ以外の問題があれば GitHub の Issue で報告してください。
 
 #### ビルド
 ##### Windows

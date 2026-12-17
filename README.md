@@ -98,7 +98,7 @@ Finished HLS streaming playlists (`.m3u8` and mpegts variants like VRDancing's b
 
 #### ChilloutVR support
 
-Turn on **Patch ChilloutVR** in **Settings → Game Patching** and ChilloutVR's video players go through the app too: cached videos play from disk, and YouTube gets your cookies. The app looks for ChilloutVR's yt-dlp (`youtube-dl.exe`) in `steamapps\common\ChilloutVR\ChilloutVR_Data` in your Steam library; if yours is somewhere else, pick it with **Browse...**. ChilloutVR support is new and hasn't been fully tested in game yet, so please report problems in a GitHub issue.
+Turn on **Patch ChilloutVR** in **Settings → Game Patching** and ChilloutVR's video players go through the app too: cached videos play from disk, and YouTube gets your cookies. The app looks for ChilloutVR's yt-dlp (`youtube-dl.exe`) in `steamapps\common\ChilloutVR\ChilloutVR_Data` in your Steam library; if yours is somewhere else, pick it with **Browse...**. ChilloutVR support is new: the basics (caching, playing cached videos, Now Playing) have been tested in game, so please report anything else that misbehaves in a GitHub issue.
 
 #### Builds
 ##### Windows

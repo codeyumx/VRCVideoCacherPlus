@@ -6,12 +6,9 @@ something slips through: what happened, why, and how to avoid it next time. Newe
 ## Platform differences
 
 ### Test touched a class whose static constructor probes the machine (2026-12-17)
-- **What:** `ProtonPathTests` passed on Windows but failed on the Linux CI runner and blocked
-  the `2026.12.16-rc3` release. Calling `FileTools.MapProtonPath` ran `FileTools`' static
-  constructor, which looks for Steam and VRChat folders and threw an IO error there.
+- **What:** `ProtonPathTests` passed on Windows but failed on the Linux CI runner and blocked the `2026.12.16-rc3` release. Calling `FileTools.MapProtonPath` ran `FileTools`' static constructor, which looks for Steam and VRChat folders and threw an IO error there.
 - **Fix:** moved the logic to `Utils/ProtonPath.cs`, which has no static state.
-- **Avoid:** keep testable logic out of classes with machine-probing static constructors, and
-  remember CI runs on Linux.
+- **Avoid:** keep testable logic out of classes with machine-probing static constructors and remember CI runs on Linux.
 
 ### Windows-only test failure in `PyPyDanceTests` (known)
 - `DeriveVideoId_RejectsUnsafeFileNames` with `..%5C..%5Cx.mp4` fails on Windows and passes on

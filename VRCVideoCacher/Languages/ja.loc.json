@@ -249,5 +249,9 @@
   "SeverUnsupported": "このプラットフォームでは VRChat の直接接続を切断できません。",
   "SeverFailed": "接続の切断に失敗しました。詳細はログを確認してください。",
   "SeverNothingToDo": "停止する対象がありません。",
-  "AddressCopied": "アドレスをクリップボードにコピーしました。"
+  "AddressCopied": "アドレスをクリップボードにコピーしました。",
+  "FilterConnectionsWatermark": "接続を絞り込む...",
+  "SeverAll": "すべて切断",
+  "NoConnectionsFound": "接続が見つかりません",
+  "NoConnectionsVrChatOnly": "現在、VRChat に開いているネットワーク接続はありません。このタブは VRChat 専用です。"
 }

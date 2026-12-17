@@ -72,7 +72,7 @@ Listas de reprodução HLS de streaming finalizadas (`.m3u8` e variantes mpegts,
 
 #### Suporte ao ChilloutVR
 
-Ative **Patch para ChilloutVR** em **Preferências → Patch do Jogo** e os players de vídeo do ChilloutVR também passam pelo aplicativo: vídeos em cache são reproduzidos do disco, e o YouTube recebe seus cookies. O aplicativo procura o yt-dlp do ChilloutVR em `steamapps\common\ChilloutVR\ChilloutVR_Data` na sua biblioteca Steam; se o seu estiver em outro lugar, escolha-o com **Procurar...**. O suporte ao ChilloutVR é novo e ainda não foi totalmente testado no jogo, então relate problemas em uma issue no GitHub.
+Ative **Patch para ChilloutVR** em **Preferências → Patch do Jogo** e os players de vídeo do ChilloutVR também passam pelo aplicativo: vídeos em cache são reproduzidos do disco, e o YouTube recebe seus cookies. O aplicativo procura o yt-dlp do ChilloutVR em `steamapps\common\ChilloutVR\ChilloutVR_Data` na sua biblioteca Steam; se o seu estiver em outro lugar, escolha-o com **Procurar...**. O suporte ao ChilloutVR é novo: o básico (cache, reprodução de vídeos em cache, Reproduzindo agora) foi testado no jogo, então relate qualquer outro problema em uma issue no GitHub.
 
 #### Builds
 ##### Windows

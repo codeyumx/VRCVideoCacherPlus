@@ -249,5 +249,9 @@
   "SeverUnsupported": "Ezen a platformon nem lehet lezárni a VRChat közvetlen kapcsolatait.",
   "SeverFailed": "A kapcsolatok lezárása sikertelen. Részletek a naplóban.",
   "SeverNothingToDo": "Nincs mit leállítani.",
-  "AddressCopied": "A cím a vágólapra másolva."
+  "AddressCopied": "A cím a vágólapra másolva.",
+  "FilterConnectionsWatermark": "Kapcsolatok szűrése...",
+  "SeverAll": "Összes bontása",
+  "NoConnectionsFound": "Nincs kapcsolat",
+  "NoConnectionsVrChatOnly": "A VRChatnek most nincs nyitott hálózati kapcsolata. Ez a lap csak a VRChathez tartozik."
 }

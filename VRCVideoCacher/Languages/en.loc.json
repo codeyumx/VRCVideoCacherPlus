@@ -249,5 +249,9 @@
   "SeverUnsupported": "This platform has no way to close VRChat's direct connections.",
   "SeverFailed": "Failed to close connections. See the log for details.",
   "SeverNothingToDo": "Nothing to stop.",
-  "AddressCopied": "Address copied to clipboard."
+  "AddressCopied": "Address copied to clipboard.",
+  "FilterConnectionsWatermark": "Filter connections...",
+  "SeverAll": "Sever All",
+  "NoConnectionsFound": "No Connections Found",
+  "NoConnectionsVrChatOnly": "VRChat has no open network connections right now. This tab is only for VRChat."
 }

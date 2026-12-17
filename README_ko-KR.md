@@ -72,7 +72,7 @@ VRChat이 스트리밍 동영상을 재생할 때 캐시 다운로드가 자동�
 
 #### ChilloutVR 지원
 
-**설정 → 게임 패치**에서 **ChilloutVR 패치**를 켜면 ChilloutVR의 동영상 플레이어도 이 앱을 거칩니다. 캐시된 동영상은 디스크에서 재생되고, YouTube에는 사용자의 쿠키가 전달됩니다. 앱은 Steam 라이브러리의 `steamapps\common\ChilloutVR\ChilloutVR_Data`에서 ChilloutVR의 yt-dlp를 찾습니다. 다른 위치에 있다면 **찾아보기...**로 선택하세요. ChilloutVR 지원은 새 기능이며 아직 게임 내에서 충분히 테스트되지 않았으니, 문제가 있으면 GitHub 이슈로 알려 주세요.
+**설정 → 게임 패치**에서 **ChilloutVR 패치**를 켜면 ChilloutVR의 동영상 플레이어도 이 앱을 거칩니다. 캐시된 동영상은 디스크에서 재생되고, YouTube에는 사용자의 쿠키가 전달됩니다. 앱은 Steam 라이브러리의 `steamapps\common\ChilloutVR\ChilloutVR_Data`에서 ChilloutVR의 yt-dlp를 찾습니다. 다른 위치에 있다면 **찾아보기...**로 선택하세요. ChilloutVR 지원은 새 기능입니다. 기본 기능(캐시, 캐시된 동영상 재생, 현재 재생 중)은 게임 내에서 테스트했으니, 그 밖의 문제가 있으면 GitHub 이슈로 알려 주세요.
 
 #### 빌드
 ##### Windows

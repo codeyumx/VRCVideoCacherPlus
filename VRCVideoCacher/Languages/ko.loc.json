@@ -249,5 +249,9 @@
   "SeverUnsupported": "이 플랫폼에서는 VRChat의 직접 연결을 끊을 수 없습니다.",
   "SeverFailed": "연결을 끊지 못했습니다. 자세한 내용은 로그를 확인하세요.",
   "SeverNothingToDo": "중지할 항목이 없습니다.",
-  "AddressCopied": "주소를 클립보드에 복사했습니다."
+  "AddressCopied": "주소를 클립보드에 복사했습니다.",
+  "FilterConnectionsWatermark": "연결 필터...",
+  "SeverAll": "모두 끊기",
+  "NoConnectionsFound": "연결 없음",
+  "NoConnectionsVrChatOnly": "현재 VRChat에 열린 네트워크 연결이 없습니다. 이 탭은 VRChat 전용입니다."
 }

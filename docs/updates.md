@@ -28,6 +28,11 @@ bottom as tags only. The fork's own releases start at `2026.6.17`.
 
 ## Unreleased
 
+- **Sidebar order.** Active Connections now sits below Downloads, and Settings sits just above Logs.
+- **Active Connections says it is VRChat-only.** When nothing is listed, the tab now explains it
+  only covers VRChat. Its text (filter, Refresh, Sever All, the empty message) is now translated.
+- **ChilloutVR's basics are tested in game:** caching, playing cached videos, and Now Playing.
+
 ## [2026.12.16-rc4] — 2026-12-17
 
 Pre-release on top of `2026.12.16-rc3`.
