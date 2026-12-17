@@ -50,6 +50,54 @@ public class ChilloutVrArgumentTests
     }
 }
 
+// A cached video is described by yt-dlp's generic JSON for the local file, which knows only the
+// URL. ChilloutVR shows the title and duration and sizes the screen from width and height, so
+// the app fills them in from what it recorded and from the file itself.
+public class CachedVideoJsonTests
+{
+    private const string GenericJson =
+        """{"id":"VrnrAaWfDvU","title":"VrnrAaWfDvU","url":"http://localhost:9696/VrnrAaWfDvU.webm","ext":"webm","extractor":"generic"}""";
+
+    [Fact]
+    public void FillsInRecordedDetailsAndTheFilesSize()
+    {
+        var json = VideoId.EnrichCachedVideoJson(GenericJson, "Me at the zoo", "jawed", 19,
+            new MediaProbe.MediaInfo(1920, 1080, 18.9));
+        var node = System.Text.Json.Nodes.JsonNode.Parse(json)!;
+
+        Assert.Equal("Me at the zoo", (string?)node["title"]);
+        Assert.Equal("jawed", (string?)node["uploader"]);
+        Assert.Equal(18.9, (double?)node["duration"]); // the file is what plays
+        Assert.Equal(1920, (int?)node["width"]);
+        Assert.Equal(1080, (int?)node["height"]);
+        Assert.False((bool?)node["is_live"]);
+        Assert.Equal("http://localhost:9696/VrnrAaWfDvU.webm", (string?)node["url"]); // still the cache
+    }
+
+    [Fact]
+    public void FallsBackToTheRecordedDuration_WithoutFfprobe()
+    {
+        var json = VideoId.EnrichCachedVideoJson(GenericJson, null, null, 212, file: null);
+        var node = System.Text.Json.Nodes.JsonNode.Parse(json)!;
+
+        Assert.Equal(212, (double?)node["duration"]);
+        Assert.Equal("VrnrAaWfDvU", (string?)node["title"]); // nothing recorded: yt-dlp's stays
+    }
+
+    [Fact]
+    public void LeavesUnreadableOutputAlone()
+    {
+        Assert.Equal("not json", VideoId.EnrichCachedVideoJson("not json", "t", null, 1, null));
+    }
+
+    [Fact]
+    public void ReadsFfprobesSizeAndDuration()
+    {
+        var info = MediaProbe.Parse("""{"programs":[],"streams":[{"width":1280,"height":720}],"format":{"duration":"212.120000"}}""");
+        Assert.Equal(new MediaProbe.MediaInfo(1280, 720, 212.12), info);
+    }
+}
+
 // Patching moves the game's yt-dlp to a backup. A stub left behind by an older build (after a
 // crash) must not be mistaken for the game's yt-dlp, or the backup would hold a stub and the
 // game would lose its real yt-dlp on restore.

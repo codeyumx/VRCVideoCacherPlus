@@ -499,7 +499,9 @@ public class ApiController : WebApiController
             var cachedUrl = $"{ConfigManager.Config.YtdlpWebServerUrl}/{fileName}";
             ActiveStreamTracker.AssociateUrlInfo(cachedUrl, videoInfo.VideoUrl, dbCache?.Title ?? videoInfo.VideoUrl, videoInfo.VideoId, dbCache?.Duration);
             Log.Information("Responding to ChilloutVR with Cached URL: {URL}", cachedUrl);
-            if (await SendChilloutVrJsonAsync(gameArgs, gameUrl, cachedUrl, reportFailure: false))
+            var file = await MediaProbe.ProbeAsync(filePath);
+            if (await SendChilloutVrJsonAsync(gameArgs, gameUrl, cachedUrl, reportFailure: false,
+                    json => VideoId.EnrichCachedVideoJson(json, dbCache?.Title, dbCache?.Author, dbCache?.Duration, file)))
                 return;
             Log.Warning("yt-dlp could not describe the cached file; resolving {URL} instead.", videoInfo.VideoUrl);
         }
@@ -522,12 +524,12 @@ public class ApiController : WebApiController
     /// unless <paramref name="reportFailure"/> is false so the caller can try another URL.
     /// </summary>
     private async Task<bool> SendChilloutVrJsonAsync(IReadOnlyList<string> gameArgs, string gameUrl, string url,
-        bool reportFailure = true)
+        bool reportFailure = true, Func<string, string>? transform = null)
     {
         var (output, error, exitCode) = await VideoId.RunForChilloutVrAsync(gameArgs, gameUrl, url);
         if (exitCode == 0 && !string.IsNullOrEmpty(output))
         {
-            await HttpContext.SendStringAsync(output, "application/json", Encoding.UTF8);
+            await HttpContext.SendStringAsync(transform?.Invoke(output) ?? output, "application/json", Encoding.UTF8);
             return true;
         }
 

@@ -293,6 +293,37 @@ public class VideoId
         IReadOnlyList<string> gameArgs, string gameUrl, string url) =>
         RunYtdlpAsync(BuildChilloutVrArgs(gameArgs, gameUrl), url);
 
+    /// <summary>
+    /// Fills in what yt-dlp's generic JSON for a cached file's local URL lacks: the video's
+    /// title, uploader and duration as recorded when it was played, and the file's own size and
+    /// duration. The local URL and everything else yt-dlp produced are left as they are. JSON
+    /// that cannot be read is returned unchanged.
+    /// </summary>
+    public static string EnrichCachedVideoJson(string json, string? title, string? uploader,
+        double? recordedDuration, MediaProbe.MediaInfo? file)
+    {
+        System.Text.Json.Nodes.JsonObject node;
+        try
+        {
+            if (System.Text.Json.Nodes.JsonNode.Parse(json) is not System.Text.Json.Nodes.JsonObject parsed)
+                return json;
+            node = parsed;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return json;
+        }
+
+        if (!string.IsNullOrEmpty(title)) node["title"] = title;
+        if (!string.IsNullOrEmpty(uploader)) node["uploader"] = uploader;
+        // The file's own duration is what will play; the recorded one is the fallback.
+        if ((file?.Duration ?? recordedDuration) is { } duration) node["duration"] = duration;
+        if (file?.Width is { } width) node["width"] = width;
+        if (file?.Height is { } height) node["height"] = height;
+        node["is_live"] = false;
+        return node.ToJsonString();
+    }
+
     public static List<string> BuildChilloutVrArgs(IReadOnlyList<string> gameArgs, string gameUrl)
     {
         var args = new List<string>();

@@ -36,7 +36,9 @@ Release on top of `2026.11.3`.
   ChilloutVR's video players through the app: cached videos play from disk and YouTube requests
   get your cookies. ChilloutVR reads yt-dlp's JSON rather than a bare URL, so the stub passes
   ChilloutVR's own yt-dlp arguments to the app, which runs them through its yt-dlp (with its
-  cookies and Deno), or on the cached file's URL when the video is cached. yt-dlp is found at
+  cookies and Deno), or on the cached file's URL when the video is cached. A cached video's JSON
+  carries the title, uploader and duration the app recorded and the file's own resolution and
+  duration (read with the ffprobe that ships with FFmpeg). yt-dlp is found at
   `steamapps/common/ChilloutVR/ChilloutVR_Data/yt-dlp.exe` in the Steam library (also under
   Proton); **Browse...** points elsewhere. Not yet tested in game.
 - **Use your own yt-dlp, Deno or FFmpeg.** **Settings → Download Settings → Utils → Use Custom
