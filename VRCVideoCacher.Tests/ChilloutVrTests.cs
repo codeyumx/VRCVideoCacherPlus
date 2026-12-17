@@ -1,4 +1,5 @@
 using System.Text;
+using VRCVideoCacher.Utils;
 using VRCVideoCacher.YTDL;
 using Xunit;
 
@@ -59,13 +60,13 @@ public class YtdlpStubDetectionTests
     {
         // String literals sit in a .NET binary as UTF-16.
         var olderStub = Encoding.Unicode.GetBytes("junk ERROR: [VRCVideoCacher] Connection refused. junk");
-        Assert.True(FileTools.IsYtdlpStub(olderStub));
+        Assert.True(YtdlpStub.IsStub(olderStub));
     }
 
     [Fact]
     public void DoesNotTakeTheGamesYtdlpForAStub()
     {
         var gameYtdlp = Encoding.ASCII.GetBytes("MZ yt-dlp python bundle VRCVideoCacher");
-        Assert.False(FileTools.IsYtdlpStub(gameYtdlp));
+        Assert.False(YtdlpStub.IsStub(gameYtdlp));
     }
 }

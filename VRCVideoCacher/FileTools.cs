@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Runtime.Versioning;
 using Serilog;
 using ValveKeyValue;
+using VRCVideoCacher.Utils;
 
 namespace VRCVideoCacher;
 
@@ -190,16 +191,6 @@ public class FileTools
         return libraryPaths;
     }
 
-    // Every yt-dlp-stub build carries this message (as a UTF-16 string literal), so a stub left
-    // behind by an older build is recognised even though its hash differs from today's stub.
-    private static readonly byte[] StubMarker = System.Text.Encoding.Unicode.GetBytes("[VRCVideoCacher]");
-
-    /// <summary>
-    /// Whether <paramref name="content"/> is a yt-dlp-stub, this build's or an older one, as
-    /// opposed to the game's own yt-dlp.
-    /// </summary>
-    public static bool IsYtdlpStub(byte[] content) => content.AsSpan().IndexOf(StubMarker) >= 0;
-
     public static string? LocateFile(string filename)
     {
         var systemPath = Environment.GetEnvironmentVariable("PATH");
@@ -301,7 +292,7 @@ public class FileTools
             }
             // A stub from an older build (left behind by a crash) is replaced in place: backing
             // it up would overwrite the game's real yt-dlp in the backup with a stub.
-            if (existing != null && IsYtdlpStub(existing))
+            if (existing != null && YtdlpStub.IsStub(existing))
             {
                 Log.Information("Replacing a yt-dlp-stub from an older build.");
                 File.SetAttributes(ytdlPath, FileAttributes.Normal);

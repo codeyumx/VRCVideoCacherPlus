@@ -81,7 +81,15 @@ public class YtdlManager
                          string.Empty;
         }
 
-        Log.Debug("Using ytdl path: {YtdlPath}", YtdlPath);
+        Log.Debug("Using ytdl path: {YtdlPath}", ManagedYtdlPath);
+    }
+
+    /// <summary>
+    /// Logs each custom tool picked in Settings that no longer exists. Called at startup;
+    /// kept out of the static constructor so the pure helpers here never need the config.
+    /// </summary>
+    public static void ReportMissingCustomTools()
+    {
         foreach (var (tool, custom) in new[]
                  {
                      ("yt-dlp", ConfigManager.Config.YtdlpCustomPath),
