@@ -206,12 +206,12 @@ public class ProtonPathTests
     [InlineData(@"yt-dlp-cache", null)]
     public void MapsTheGamesPathIntoThePrefix(string gamePath, string? hostPath)
     {
-        Assert.Equal(hostPath, FileTools.MapProtonPath(gamePath, () => Prefix + "/"));
+        Assert.Equal(hostPath, ProtonPath.ToHostPath(gamePath, () => Prefix + "/"));
     }
 
     [Fact]
     public void MapsNoDriveC_WithoutAPrefix()
     {
-        Assert.Null(FileTools.MapProtonPath(@"C:\users\x", () => null));
+        Assert.Null(ProtonPath.ToHostPath(@"C:\users\x", () => null));
     }
 }
