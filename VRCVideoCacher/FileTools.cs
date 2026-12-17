@@ -24,6 +24,13 @@ public class FileTools
             .Where(Directory.Exists)
             .Select(dataPath => Path.Join(dataPath, "youtube-dl.exe"))
             .FirstOrDefault());
+    // ChilloutVR's Unity log, which ChilloutVrLogMonitor follows for Now Playing. Looked up
+    // once: on Linux finding the Proton prefix reads Steam's library list.
+    private static readonly Lazy<string?> ChilloutVrPlayerLog = new(() =>
+        GetLocalLowPath(ChilloutVrAppId) is { } localLow
+            ? Path.Join(localLow, "ChilloutVR/ChilloutVR/Player.log")
+            : null);
+    public static string? ChilloutVrPlayerLogPath => ChilloutVrPlayerLog.Value;
     // Builds up to 2026.12.16-rc2 put the ChilloutVR stub at yt-dlp.exe, which the game never runs.
     private const string LegacyStubNameCvr = "yt-dlp.exe";
     // ChilloutVR's yt-dlp: the location set in Settings, else the default one. Read live so a

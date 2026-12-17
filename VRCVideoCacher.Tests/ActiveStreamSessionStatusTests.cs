@@ -6,6 +6,7 @@ namespace VRCVideoCacher.Tests;
 // VRChat's playback and error log lines carry no URL, so the tracker has to attribute them to
 // the session that is still loading. A failed load used to match nothing and leave the card
 // showing "Loading" forever.
+[Collection(ActiveSessionsCollection.Name)]
 public class ActiveStreamSessionStatusTests
 {
     private static ActiveVideoSession Loading(string url) => new()

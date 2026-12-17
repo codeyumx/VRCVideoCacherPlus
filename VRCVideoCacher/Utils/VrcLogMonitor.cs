@@ -322,7 +322,7 @@ public static class VrcLogMonitor
     /// localhost and 127.0.0.1, plus the configured URL (which the hosts-file mode points at a
     /// non-loopback name).
     /// </summary>
-    private static bool IsLocalServerUrl(Uri uri, string url) =>
+    internal static bool IsLocalServerUrl(Uri uri, string url) =>
         uri.IsLoopback ||
         url.StartsWith(ConfigManager.Config.YtdlpWebServerUrl + "/", StringComparison.OrdinalIgnoreCase);
 }

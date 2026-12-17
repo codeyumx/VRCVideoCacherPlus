@@ -28,6 +28,14 @@ bottom as tags only. The fork's own releases start at `2026.6.17`.
 
 ## Unreleased
 
+## [2026.12.16-rc4] — 2026-12-17
+
+Pre-release on top of `2026.12.16-rc3`.
+
+- **ChilloutVR plays show under Now Playing.** With Patch ChilloutVR on, the app follows
+  ChilloutVR's `Player.log` the way it follows VRChat's log: the video's title, progress, and
+  whether it is loading, playing or failed. Leaving the world clears them.
+
 ## [2026.12.16-rc3] — 2026-12-17
 
 Pre-release on top of `2026.12.16-rc2`.

@@ -517,6 +517,9 @@ public class ApiController : WebApiController
             {
                 if (await CopyIntoChilloutVrAsync(filePath, fileName, download))
                 {
+                    // Now Playing finds the file ChilloutVR opens by its name.
+                    ActiveStreamTracker.AssociateUrlInfo(ActiveStreamTracker.ChilloutVrFileKey(fileName), videoInfo.VideoUrl,
+                        dbCache?.Title ?? videoInfo.VideoUrl, videoInfo.VideoId, dbCache?.Duration);
                     Log.Information("Gave ChilloutVR the cached file {File}.", fileName);
                     await HttpContext.SendStringAsync(download.AlreadyDownloadedLine(fileName), "text/plain", Encoding.UTF8);
                     return;
@@ -537,6 +540,9 @@ public class ApiController : WebApiController
         var cachedDuration = dbCache?.Duration;
         ActiveStreamTracker.AssociateUrlInfo(videoInfo.VideoUrl, videoInfo.VideoUrl, dbCache?.Title ?? videoInfo.VideoUrl, videoInfo.VideoId, cachedDuration);
         var (sent, downloadedFile) = await SendChilloutVrAsync(gameArgs, gameUrl, videoInfo.VideoUrl, download);
+        if (downloadedFile != null)
+            ActiveStreamTracker.AssociateUrlInfo(ActiveStreamTracker.ChilloutVrFileKey(downloadedFile), videoInfo.VideoUrl,
+                dbCache?.Title ?? videoInfo.VideoUrl, videoInfo.VideoId, cachedDuration);
         if (!sent || isCached)
             return;
 

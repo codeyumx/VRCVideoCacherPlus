@@ -152,6 +152,14 @@ public static class ActiveStreamTracker
 
     public static event Action? OnSessionsChanged;
 
+    /// <summary>
+    /// The key a video file handed to ChilloutVR is tracked under: its file name, since the game
+    /// writes the same path with different separators. <paramref name="path"/> may be any of
+    /// them, or the name alone.
+    /// </summary>
+    public static string ChilloutVrFileKey(string path) =>
+        "chilloutvr-file:" + path[(path.LastIndexOfAny(['/', '\\']) + 1)..];
+
     public static void AssociateUrlInfo(string resolvedUrl, string originalUrl, string title, string? videoId, double? duration)
     {
         lock (MapLock)

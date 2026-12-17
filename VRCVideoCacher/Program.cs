@@ -329,6 +329,7 @@ internal sealed class Program
         RunDetached(VideoPreCache.QueueConfiguredVideos(), "Video pre-cache");
         VRDancingSheetService.StartBackgroundSync();
         VrcLogMonitor.Start();
+        ChilloutVrLogMonitor.Start();
 
         // run after init to avoid text spam blocking user input
         if (OperatingSystem.IsWindows())
@@ -520,6 +521,7 @@ internal sealed class Program
     {
         SignalShutdown();
         VrcLogMonitor.Stop();
+        ChilloutVrLogMonitor.Stop();
         API.WebServer.Stop();
         FileTools.RestoreAllYtdl();
         Logger.Information("Exiting...");
